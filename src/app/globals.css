@@ -1,56 +1,76 @@
 @import "tailwindcss";
 
-/* Palette taken from the prototype: calm neutral surfaces, blue accent. */
+/*
+ * Calm, cool neutrals with one transit-blue accent. The type pairs a hyperlegible
+ * text face (Atkinson Hyperlegible Next) with a condensed signage face (Barlow Semi
+ * Condensed) for headings, day tabs and money: the vocabulary of a subway map.
+ * Every text colour below meets WCAG AA on --page and --surface in both modes.
+ */
 :root {
   color-scheme: light dark;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --text: #0b0b0b;
-  --text-2: #52514e;
-  --muted: #6e6c66;
-  --grid: #e8e7e1;
-  --axis: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.12);
-  --accent: #1f6dc9;
-  --accent-soft: #d8e8fb;
+  --page: #f2f3f5;
+  --surface: #ffffff;
+  --raised: #f7f8fa;
+  --text: #161a20;
+  --text-2: #464d58;
+  --muted: #5d6470;
+  --grid: #e4e6ea;
+  --axis: #b9bec7;
+  --border: rgba(22, 26, 32, 0.13);
+  --accent: #1c5fd0;
+  --accent-ink: #174fae;
+  --accent-soft: #e2ebfb;
   --on-accent: #fff;
-  --good: #0a6b0a;
-  --warn: #9a5600;
-  --warn-bg: #fff1dc;
+  --good: #146c2e;
+  --warn: #8f4f00;
+  --warn-bg: #fff3e0;
   --bad: #b3261e;
-  --c-view: #2a78d6;
+  --shadow: 0 1px 2px rgb(22 26 32 / 0.06), 0 4px 14px -6px rgb(22 26 32 / 0.12);
+  --c-view: #2a6fd6;
   --c-walk: #2f8f5b;
   --c-museum: #7b61c4;
-  --c-food: #d9822b;
+  --c-food: #c8731f;
   --c-shop: #c2538b;
   --c-night: #5560c7;
   --c-show: #c9473f;
-  --c-do: #1b9fb5;
+  --c-do: #16899c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --text: #f0efec;
-    --text-2: #c3c2b7;
-    --muted: #9a988f;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --border: rgba(255, 255, 255, 0.12);
-    --accent: #5a9df0;
-    --accent-soft: #1d3b61;
-    --on-accent: #0b0b0b;
-    --good: #4cc24c;
-    --warn: #e8a54a;
-    --warn-bg: #3a2a12;
+    --page: #0e1115;
+    --surface: #171b21;
+    --raised: #1d222a;
+    --text: #e9ecf1;
+    --text-2: #bcc3ce;
+    --muted: #959daa;
+    --grid: #262c35;
+    --axis: #3a414c;
+    --border: rgba(233, 236, 241, 0.13);
+    --accent: #7aaaff;
+    --accent-ink: #9cc0ff;
+    --accent-soft: #1b3155;
+    --on-accent: #0b1220;
+    --good: #5fd27e;
+    --warn: #f0ad55;
+    --warn-bg: #33250f;
     --bad: #ff8a80;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px -8px rgb(0 0 0 / 0.6);
+    --c-view: #74a6f5;
+    --c-walk: #5dbb86;
+    --c-museum: #a691ea;
+    --c-food: #eda05a;
+    --c-shop: #e07fb0;
+    --c-night: #8c95f0;
+    --c-show: #f0786f;
+    --c-do: #4cc3d6;
   }
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-ink: var(--text);
   --color-ink-2: var(--text-2);
   --color-muted: var(--muted);
@@ -58,13 +78,16 @@
   --color-axis: var(--axis);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sign), var(--font-text), system-ui, sans-serif;
+  --shadow-card: var(--shadow);
 }
 
 html,
@@ -74,12 +97,14 @@ body {
 }
 
 body {
-  font: 15px/1.45 var(--font-sans);
+  font: 15px/1.5 var(--font-sans);
+  font-feature-settings: "kern";
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
 button:not(:disabled),
@@ -87,30 +112,199 @@ button:not(:disabled),
   cursor: pointer;
 }
 
+::selection {
+  background: var(--accent-soft);
+}
+
+/* Shared controls. Utilities still override these (they are in a lower layer). */
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: "tnum", "lnum";
+    letter-spacing: 0.005em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .field {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 0 0.75rem;
+    transition:
+      border-color 120ms,
+      box-shadow 120ms;
+  }
+  textarea.field {
+    height: auto;
+    min-height: 5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .field:hover {
+    border-color: var(--axis);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .field-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 120ms,
+      border-color 120ms;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--raised);
+    border-color: var(--axis);
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+  .btn-sm {
+    height: 2.5rem;
+    padding: 0 0.85rem;
+    font-size: 0.875rem;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+    border-color: transparent;
+  }
+  .btn-danger {
+    background: var(--bad);
+    border-color: transparent;
+    color: #fff;
+    font-weight: 600;
+  }
+  @media (prefers-color-scheme: dark) {
+    .btn-danger {
+      color: #1a0b0a;
+    }
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .link {
+    color: var(--accent-ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 0.875rem;
+  }
+  .chip:hover {
+    border-color: var(--axis);
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--page);
+  }
+  .chip[aria-pressed="true"] .chip-count {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .note-warn {
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+    border-left: 4px solid var(--warn);
+    background: var(--warn-bg);
+    padding: 0.6rem 0.8rem;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .panel {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
+
 /* Map markers (MapLibre HTML markers) */
 .map-pin {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--on-accent);
-  border: 2px solid var(--surface);
-  font: 700 12px/22px var(--font-sans);
+  border: 3px solid var(--surface);
+  font: 700 13px/22px var(--font-display);
   text-align: center;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 .map-pin-hotel {
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--text);
   color: var(--page);
 }
 .map-leg-tag {
   background: var(--surface);
   color: var(--text-2);
-  border: 1px solid var(--border);
+  border: 1px dashed var(--accent);
   border-radius: 999px;
   padding: 1px 8px;
-  font: 11px/1.4 var(--font-sans);
+  font: 600 11px/1.4 var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

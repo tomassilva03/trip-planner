@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#2a78d6",
+        background: "#1c5fd0",
       }}
     >
       <div
@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
             width: pin * 0.42,
             height: pin * 0.42,
             borderRadius: pin,
-            background: "#2a78d6",
+            background: "#1c5fd0",
           }}
         />
       </div>
