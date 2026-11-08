@@ -14,3 +14,18 @@ export async function loginOk(page: Page) {
   await login(page);
   await expect(page).toHaveURL(/\/$/);
 }
+
+export async function openNewYork(page: Page) {
+  await loginOk(page);
+  await page.getByRole("link", { name: /New York, Feb 2027/ }).click();
+  await expect(page.getByRole("heading", { name: "New York, Feb 2027" })).toBeVisible();
+}
+
+export const card = (page: Page, name: string) =>
+  page.getByTestId("place-card").filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+/** On phones the places grid is its own tab. */
+export async function showPlaces(page: Page) {
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  if (await nav.isVisible()) await nav.getByRole("button", { name: "Places" }).click();
+}

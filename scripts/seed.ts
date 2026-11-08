@@ -28,6 +28,7 @@ type SeedPlace = {
 type Seed = {
   trip: {
     name: string;
+    city?: string;
     start_date: string;
     end_date: string;
     timezone?: string;
@@ -84,6 +85,7 @@ async function main() {
 
   const tripRow = {
     name: t.name,
+    city: t.city ?? t.name.split(",")[0].trim(),
     start_date: t.start_date,
     end_date: t.end_date,
     timezone: t.timezone ?? "America/New_York",
@@ -111,6 +113,7 @@ async function main() {
   if (found.length) {
     tripId = found[0].id;
     if (reset) check(await db.from("trips").update(tripRow).eq("id", tripId), "reset trip");
+    else await db.from("trips").update({ city: tripRow.city }).eq("id", tripId).is("city", null);
     console.log(`Trip exists: ${t.name}${reset ? " (reset)" : ""}`);
   } else {
     const ins = await db.from("trips").insert(tripRow).select("id").single();
@@ -125,8 +128,11 @@ async function main() {
     "list places",
   );
   const idBySlug = new Map(existing.map((p) => [p.slug, p.id]));
+  // created_at follows the seed order so places list in that order within a category.
+  const base = Date.parse("2026-01-01T00:00:00Z");
   const placeRow = (p: SeedPlace) => ({
     trip_id: tripId,
+    created_at: new Date(base + seed.places.indexOf(p) * 1000).toISOString(),
     slug: p.slug,
     name: p.name,
     category: p.category,

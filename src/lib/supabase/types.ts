@@ -212,6 +212,7 @@ export type Database = {
       trips: {
         Row: {
           buffer_pct: number;
+          city: string | null;
           created_at: string;
           end_date: string;
           flights: string | null;
@@ -233,6 +234,7 @@ export type Database = {
         };
         Insert: {
           buffer_pct?: number;
+          city?: string | null;
           created_at?: string;
           end_date: string;
           flights?: string | null;
@@ -254,6 +256,7 @@ export type Database = {
         };
         Update: {
           buffer_pct?: number;
+          city?: string | null;
           created_at?: string;
           end_date?: string;
           flights?: string | null;
