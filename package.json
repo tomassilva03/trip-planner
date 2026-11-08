@@ -14,7 +14,9 @@
     "test:e2e": "playwright test",
     "seed": "tsx scripts/seed.ts",
     "photos": "tsx scripts/fetch-photos.ts",
-    "create-user": "tsx scripts/create-user.ts"
+    "create-user": "tsx scripts/create-user.ts",
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/types.ts && prettier --write src/lib/supabase/types.ts",
+    "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
