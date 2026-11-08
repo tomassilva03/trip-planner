@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CoverPicker } from "./cover-picker";
 import { SettingsForm } from "./settings-form";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,9 +13,15 @@ export default async function SettingsPage({ params }: Props) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = await createClient();
-  const [{ data: trip }, { data: items }] = await Promise.all([
+  const [{ data: trip }, { data: items }, { data: photos }] = await Promise.all([
     db.from("trips").select("*").eq("id", id).maybeSingle(),
     db.from("budget_items").select("*").eq("trip_id", id).order("position"),
+    db
+      .from("places")
+      .select("id, name")
+      .eq("trip_id", id)
+      .not("photo_path", "is", null)
+      .order("name"),
   ]);
   if (!trip) notFound();
   const n = (v: unknown) => Number(v);
@@ -26,6 +33,9 @@ export default async function SettingsPage({ params }: Props) {
         </Link>
       </p>
       <h1 className="font-display mb-8 text-[2.25rem] leading-none">Trip settings</h1>
+      <div className="mb-6">
+        <CoverPicker tripId={id} current={trip.cover_place_id} places={photos ?? []} />
+      </div>
       <SettingsForm
         trip={{
           ...trip,

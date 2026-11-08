@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 /*
- * One system, dealt by taste-skill for a software product: the "Frost and slate" ground
- * and slate ink (light) and "Night and sky blue" (dark), with the brief's blue accent.
- * Type: Geist for everything, headings at 500 with tight tracking; Geist Mono only for
- * figures in tables. The interface stays neutral; colour comes from the photographs,
- * the category marks and the map. Highlight by contrast, never by colour.
+ * A photo-led travel journal. Warm stone surfaces, near-black ink with a little warmth, the
+ * brief's blue accent; colour comes from the photographs, the category marks and the map.
+ * Type: Newsreader (a serif with optical sizes) for headings and the big figures, Geist for
+ * the interface, Geist Mono only for price x qty. One system: one field, one button pair,
+ * one chip, one card, one link look.
  * Text people read is 7:1 or more; labels and meta 4.5:1 or more, in both modes.
  */
 :root {
   color-scheme: light dark;
-  --page: #f7f9fa;
+  --page: #f4f2ee;
   --surface: #ffffff;
-  --raised: #ecf0f2;
-  --text: #1f3038;
-  --text-2: #3b4c55;
-  --muted: #5a6870;
-  --grid: #e3e8eb;
-  --axis: #b4bfc5;
-  --border: rgb(31 48 56 / 0.14);
-  --border-strong: rgb(31 48 56 / 0.3);
+  --raised: #ebe8e2;
+  --text: #1d2125;
+  --text-2: #3d434a;
+  --muted: #5d636b;
+  --grid: #e6e2db;
+  --axis: #b9b3a8;
+  --border: rgb(29 33 37 / 0.12);
+  --border-strong: rgb(29 33 37 / 0.28);
   --accent: #1c5fd0;
   --accent-ink: #1a56bd;
-  --accent-soft: #e3ecfa;
+  --accent-soft: #e2eafa;
   --on-accent: #fff;
   --good: #146c2e;
   --warn: #8f4f00;
-  --warn-bg: #fff3e0;
+  --warn-bg: #fff2df;
   --bad: #b3261e;
-  --lift: 0 14px 28px -18px rgb(31 48 56 / 0.35);
+  --lift: 0 18px 36px -22px rgb(29 33 37 / 0.45);
   --c-view: #2a6fd6;
   --c-walk: #2f8f5b;
   --c-museum: #7a5fc0;
@@ -43,25 +43,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0a0d14;
-    --surface: #131824;
-    --raised: #1a2130;
-    --text: #e9edf3;
-    --text-2: #c5ccd8;
-    --muted: #98a2b3;
-    --grid: #222a3a;
-    --axis: #3a4458;
-    --border: rgb(233 237 243 / 0.13);
-    --border-strong: rgb(233 237 243 / 0.3);
-    --accent: #5ab9fc;
-    --accent-ink: #7cc8fd;
-    --accent-soft: #15314d;
-    --on-accent: #0a0d14;
+    --page: #11110f;
+    --surface: #1b1a18;
+    --raised: #252420;
+    --text: #edebe6;
+    --text-2: #cbc7bf;
+    --muted: #a19c92;
+    --grid: #2b2a26;
+    --axis: #4a4740;
+    --border: rgb(237 235 230 / 0.12);
+    --border-strong: rgb(237 235 230 / 0.28);
+    --accent: #6cb2ff;
+    --accent-ink: #8cc3ff;
+    --accent-soft: #1b2f4a;
+    --on-accent: #0b0f14;
     --good: #5fd27e;
     --warn: #f0ad55;
     --warn-bg: #2e2412;
     --bad: #ff8a80;
-    --lift: 0 14px 28px -16px rgb(0 0 0 / 0.7);
+    --lift: 0 18px 36px -20px rgb(0 0 0 / 0.75);
     --c-view: #74a6f5;
     --c-walk: #5dbb86;
     --c-museum: #a691ea;
@@ -93,6 +93,7 @@
   --color-bad: var(--bad);
   --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-serif: var(--font-news), Georgia, "Times New Roman", serif;
   /* Nothing under 13px. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
@@ -131,11 +132,12 @@ input[type="checkbox"] {
 /* One system: one field, one button pair, one chip, one panel, one link look.
    Utilities still override these (they sit in a lower layer). */
 @layer components {
-  /* Headings and figures: Geist 500, tight tracking, sentence case. */
+  /* Headings and big figures: Newsreader 500, a little tight, sentence case. */
   .font-display {
+    font-family: var(--font-news), Georgia, serif;
     font-weight: 500;
-    letter-spacing: -0.025em;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .num {
     font-variant-numeric: tabular-nums lining-nums;

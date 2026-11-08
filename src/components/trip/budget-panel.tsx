@@ -47,16 +47,23 @@ export function BudgetPanel({ state }: { state: TripState }) {
     run({ ...data, trip: { ...t, [key]: v } }, () => updateTripNumbers({ tripId: t.id, [key]: v }));
 
   return (
-    <section aria-label="Budget">
-      <h2 className="font-display text-[1.5rem] leading-tight">Budget for {who}</h2>
-      <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-        Estimates in euros. Items marked “quoted” are real prices; the rest are estimates.
-        Activities follow what is on the plan, at the price on each card, for {people}{" "}
-        {people === 1 ? "person" : "people"}.
-      </p>
+    // Desktop: the table on the left; rates and notes in a column beside it.
+    <section
+      aria-label="Budget"
+      className="grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start"
+    >
+      <div className="lg:col-start-1 lg:row-start-1">
+        <h2 className="font-display text-[2rem] leading-tight">Budget for {who}</h2>
+        <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
+          Estimates in euros. Items marked “quoted” are real prices; the rest are estimates.
+          Activities follow what is on the plan, at the price on each card, for {people}{" "}
+          {people === 1 ? "person" : "people"}.
+        </p>
+      </div>
 
-      <div className="my-4 flex flex-col gap-3 rounded-xl bg-raised p-3 ring-1 ring-line">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="my-5 flex flex-col gap-3 rounded-[20px] border border-line bg-surface p-4 lg:sticky lg:top-[72px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:my-0">
+        <h3 className="text-sm font-medium">Rates and daily costs</h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
           <NumberField
             label="USD to EUR"
             value={t.usd_to_eur}
@@ -100,84 +107,85 @@ export function BudgetPanel({ state }: { state: TripState }) {
             );
           }}
         />
+        {b.unpriced.length > 0 && (
+          <p role="note" className="note-warn" data-testid="unpriced">
+            <b>No price yet for:</b> {b.unpriced.map((u) => u.name).join(", ")}. They are not in the
+            total. Type a price on the card to include them.
+          </p>
+        )}
+        <p className="text-xs leading-relaxed text-ink-2">
+          USD and GBP are converted at the rates above, which are assumptions. Check them before
+          booking.
+        </p>
       </div>
 
-      <table className="w-full border-collapse text-sm" data-testid="budget-table">
-        <thead>
-          <tr className="border-b border-axis text-left text-xs text-ink-2">
-            <th className="pb-1.5 font-medium">Item</th>
-            <th className="pb-1.5 text-right font-medium">Price × qty</th>
-            <th className="pb-1.5 text-right font-medium">EUR</th>
-          </tr>
-        </thead>
-        <tbody>
-          {b.fixed.map((l, i) => (
-            <Row key={l.id ?? i} line={l} />
-          ))}
-          <tr>
-            <th
-              colSpan={3}
-              className="font-display border-b border-axis pt-5 pb-1 text-left text-[1.0625rem]"
-            >
-              Activities on the plan
-            </th>
-          </tr>
-          {b.activities.length ? (
-            b.activities.map((l) => <Row key={l.id} line={l} />)
-          ) : (
+      <div className="lg:col-start-1 lg:row-start-2 lg:mt-5">
+        <table className="w-full border-collapse text-[0.9375rem]" data-testid="budget-table">
+          <thead>
+            <tr className="border-b border-axis text-left text-xs text-ink-2">
+              <th className="pb-1.5 font-medium">Item</th>
+              <th className="pb-1.5 text-right font-medium">Price × qty</th>
+              <th className="pb-1.5 text-right font-medium">EUR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {b.fixed.map((l, i) => (
+              <Row key={l.id ?? i} line={l} />
+            ))}
             <tr>
-              <td colSpan={3} className="py-2 text-xs text-ink-2">
-                No priced activities on the plan yet.
+              <th
+                colSpan={3}
+                className="font-display border-b border-axis pt-5 pb-1 text-left text-[1.0625rem]"
+              >
+                Activities on the plan
+              </th>
+            </tr>
+            {b.activities.length ? (
+              b.activities.map((l) => <Row key={l.id} line={l} />)
+            ) : (
+              <tr>
+                <td colSpan={3} className="py-2 text-xs text-ink-2">
+                  No priced activities on the plan yet.
+                </td>
+              </tr>
+            )}
+            <tr className="border-b border-grid">
+              <th className="pt-4 pb-2 text-left font-medium">Subtotal</th>
+              <td />
+              <td className="font-display pt-4 pb-2 text-right text-base">{eur(b.subtotal)}</td>
+            </tr>
+            <tr className="border-b border-grid">
+              <td className="py-2 text-ink-2">Buffer ({Number(t.buffer_pct)}%)</td>
+              <td />
+              <td className="font-display py-2 text-right text-[0.9375rem]">{eur(b.buffer)}</td>
+            </tr>
+            <tr className="border-t-2 border-ink">
+              <td className="font-display pt-2.5 text-[1.25rem]">Total</td>
+              <td className="pt-2.5 pr-3 text-right align-middle text-xs whitespace-nowrap text-ink-2 tabular-nums">
+                {eurCents(b.total)}
+              </td>
+              <td
+                className="font-display pt-2.5 text-right text-[1.625rem] leading-tight"
+                data-testid="budget-total"
+              >
+                {eur(b.total)}
               </td>
             </tr>
-          )}
-          <tr className="border-b border-grid">
-            <th className="pt-4 pb-2 text-left font-medium">Subtotal</th>
-            <td />
-            <td className="font-display pt-4 pb-2 text-right text-base">{eur(b.subtotal)}</td>
-          </tr>
-          <tr className="border-b border-grid">
-            <td className="py-2 text-ink-2">Buffer ({Number(t.buffer_pct)}%)</td>
-            <td />
-            <td className="font-display py-2 text-right text-[0.9375rem]">{eur(b.buffer)}</td>
-          </tr>
-          <tr className="border-t-2 border-ink">
-            <td className="font-display pt-2.5 text-[1.25rem]">Total</td>
-            <td className="pt-2.5 pr-3 text-right align-middle text-xs whitespace-nowrap text-ink-2 tabular-nums">
-              {eurCents(b.total)}
-            </td>
-            <td
-              className="font-display pt-2.5 text-right text-[1.625rem] leading-tight"
-              data-testid="budget-total"
-            >
-              {eur(b.total)}
-            </td>
-          </tr>
-          <tr>
-            <td className="font-display pb-1 text-[1.125rem]">Each</td>
-            <td className="pr-3 pb-1 text-right text-xs whitespace-nowrap text-ink-2 tabular-nums">
-              {eurCents(b.perPerson)}
-            </td>
-            <td
-              className="font-display pb-1 text-right text-[1.25rem] leading-tight"
-              data-testid="budget-each"
-            >
-              {eur(b.perPerson)}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      {b.unpriced.length > 0 && (
-        <p role="note" className="note-warn mt-4" data-testid="unpriced">
-          <b>No price yet for:</b> {b.unpriced.map((u) => u.name).join(", ")}. They are not in the
-          total. Type a price on the card to include them.
-        </p>
-      )}
-      <p className="mt-3 text-xs leading-relaxed text-ink-2">
-        USD and GBP are converted at the rates above, which are assumptions. Check them before
-        booking.
-      </p>
+            <tr>
+              <td className="font-display pb-1 text-[1.125rem]">Each</td>
+              <td className="pr-3 pb-1 text-right text-xs whitespace-nowrap text-ink-2 tabular-nums">
+                {eurCents(b.perPerson)}
+              </td>
+              <td
+                className="font-display pb-1 text-right text-[1.25rem] leading-tight"
+                data-testid="budget-each"
+              >
+                {eur(b.perPerson)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

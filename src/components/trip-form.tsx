@@ -293,7 +293,10 @@ export function TripForm({
           />
         </label>
         <label className={label}>
-          Flights
+          Flight notes
+          <span className="text-xs font-normal text-muted">
+            Bags, seats and the like. The flights themselves are in the Travel tab.
+          </span>
           <textarea
             className="field min-h-16"
             value={f.flights ?? ""}

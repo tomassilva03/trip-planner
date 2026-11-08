@@ -28,7 +28,7 @@ for (const scheme of ["light", "dark"] as const)
       await page.getByRole("link", { name: /New York, Feb 2027/ }).click();
       await expect(page.getByRole("heading", { name: "New York, Feb 2027" })).toBeVisible();
       const id = page.url().match(/trips\/([0-9a-f-]+)/)![1];
-      for (const view of ["places", "days", "budget"]) {
+      for (const view of ["overview", "places", "days", "budget", "travel"]) {
         await page.goto(`/trips/${id}?view=${view}`);
         await expect(page.getByRole("heading", { name: "New York, Feb 2027" })).toBeVisible();
         await page.waitForLoadState("load");

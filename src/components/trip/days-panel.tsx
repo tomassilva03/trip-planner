@@ -286,151 +286,160 @@ export function DaysPanel({ state }: { state: TripState }) {
 
   let n = 0;
   return (
-    <div>
-      <div className="mb-4 grid grid-cols-4 gap-1.5" role="tablist" aria-label="Days">
-        {days.map((d) => {
-          const c = plan[d]?.length ?? 0;
-          const on = d === day;
-          return (
-            <button
-              key={d}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setDay(d)}
-              className={`rounded-xl border px-1 pt-1.5 pb-1 text-center leading-tight transition-colors ${
-                on
-                  ? "border-ink bg-ink text-page"
-                  : "border-line bg-surface text-ink hover:border-[var(--border-strong)]"
-              }`}
-            >
-              <span className="font-display block text-[1.0625rem]">{dayLabel(d)}</span>
-              <small className={`block text-xs ${on ? "" : "text-muted"}`}>
-                {c} stop{c === 1 ? "" : "s"}
-              </small>
-            </button>
-          );
-        })}
-      </div>
+    // Phones: days, map, stops. Desktop: days and stops on the left, the map kept in view.
+    <div className="grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+      <div className="lg:col-start-1 lg:row-start-1">
+        <div className="mb-5 grid grid-cols-4 gap-1.5" role="tablist" aria-label="Days">
+          {days.map((d) => {
+            const c = plan[d]?.length ?? 0;
+            const on = d === day;
+            return (
+              <button
+                key={d}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setDay(d)}
+                className={`rounded-xl border px-1 pt-1.5 pb-1 text-center leading-tight transition-colors ${
+                  on
+                    ? "border-ink bg-ink text-page"
+                    : "border-line bg-surface text-ink hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <span className="font-display block text-[1.0625rem]">{dayLabel(d)}</span>
+                <small className={`block text-xs ${on ? "" : "text-muted"}`}>
+                  {c} stop{c === 1 ? "" : "s"}
+                </small>
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="mb-3" data-testid="day-summary">
-        <h2 className="font-display text-[1.5rem] leading-tight">{dayLabelLong(day)}</h2>
-        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
-          <span>
-            <b className="font-medium text-ink">{stops.length}</b> stop
-            {stops.length === 1 ? "" : "s"}
-          </span>
-          {legs.length > 0 && (
+        <div className="mb-3" data-testid="day-summary">
+          <h2 className="font-display text-[2rem] leading-tight">{dayLabelLong(day)}</h2>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
             <span>
-              About <b className="font-medium text-ink">{kmText(walkKm)}</b>{" "}
-              {allRouted ? "walking" : "in straight lines"}
-              {longKm > 0 && ` + ${kmText(longKm)} by subway`}
+              <b className="font-medium text-ink">{stops.length}</b> stop
+              {stops.length === 1 ? "" : "s"}
             </span>
-          )}
-          <span>
-            <b className="font-medium text-ink">{usd(cost)}</b> per person
-            {missing ? ` + ${missing} unpriced` : ""}
-          </span>
-        </p>
+            {legs.length > 0 && (
+              <span>
+                About <b className="font-medium text-ink">{kmText(walkKm)}</b>{" "}
+                {allRouted ? "walking" : "in straight lines"}
+                {longKm > 0 && ` + ${kmText(longKm)} by subway`}
+              </span>
+            )}
+            <span>
+              <b className="font-medium text-ink">{usd(cost)}</b> per person
+              {missing ? ` + ${missing} unpriced` : ""}
+            </span>
+          </p>
+        </div>
+
+        {warnings.map((w) => (
+          <div key={w} role="note" className="note-warn mb-3">
+            <b>Clash: </b>
+            {w}
+          </div>
+        ))}
       </div>
 
-      {warnings.map((w) => (
-        <div key={w} role="note" className="note-warn mb-3">
-          <b>Clash: </b>
-          {w}
-        </div>
-      ))}
+      <div className="mb-2 lg:sticky lg:top-[72px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <DayMap
+          hotel={hotel ? { at: hotel, name: trip.hotel_name ?? "Hotel" } : null}
+          stops={mapStops}
+          legs={legs}
+          routes={routes}
+          label={mapLabel}
+        />
+        <p className="mt-2 text-xs leading-relaxed text-ink-2">
+          Positions are approximate. Lines go from the hotel through the stops in order: solid lines
+          are walking routes, dashed lines are long legs where the subway is likely. Use two fingers
+          (or Ctrl + scroll) to move the map.
+        </p>
 
-      <DayMap
-        hotel={hotel ? { at: hotel, name: trip.hotel_name ?? "Hotel" } : null}
-        stops={mapStops}
-        legs={legs}
-        routes={routes}
-        label={mapLabel}
-      />
-      <p className="mt-2 text-xs leading-relaxed text-ink-2">
-        Positions are approximate. Lines go from the hotel through the stops in order: solid lines
-        are walking routes, dashed lines are long legs where the subway is likely. Use two fingers
-        (or Ctrl + scroll) to move the map.
-      </p>
+        <SaveMapButton
+          points={[
+            ...(hotel ? [hotel] : []),
+            ...data.places.filter(isMapped).map((p) => [p.lat!, p.lng!] as [number, number]),
+          ]}
+        />
+      </div>
 
-      <SaveMapButton
-        points={[
-          ...(hotel ? [hotel] : []),
-          ...data.places.filter(isMapped).map((p) => [p.lat!, p.lng!] as [number, number]),
-        ]}
-      />
-
-      {stops.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-axis p-6 text-center text-ink-2">
-          Nothing planned for this day yet. Add places with the day buttons on each card.
-        </div>
-      ) : (
-        <DndContext
-          id="day-stops"
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-        >
-          <ol className="mt-4" aria-label={`Stops on ${dayLabel(day)}`}>
-            <li className="grid grid-cols-[40px_1fr] items-center gap-x-2.5">
-              <span className="relative flex items-center justify-center self-stretch">
-                <Segment kind={lineKind[0] ?? "none"} half="bottom" />
-                <span className="font-display relative flex h-7 w-7 items-center justify-center rounded-lg border-[3px] border-surface bg-ink text-sm text-page shadow-sm">
-                  H
-                </span>
-              </span>
-              <div className="py-2.5">
-                <div className="text-sm leading-snug font-medium">{trip.hotel_name ?? "Hotel"}</div>
-                <div className="mt-0.5 text-xs text-ink-2">
-                  {hotel ? "Start of the day" : "No hotel location set"}
-                </div>
-              </div>
-            </li>
-            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-              {stops.map((p, i) => (
-                <SortableStop
-                  key={p.id}
-                  place={p}
-                  index={i}
-                  count={stops.length}
-                  badge={isMapped(p) ? String(++n) : null}
-                  sub={stopSub(p, legFor.get(p.id), routes[legFor.get(p.id)?.key ?? ""])}
-                  lineIn={lineKind[i]}
-                  lineOut={lineKind[i + 1] ?? "none"}
-                  onMove={(a, b) => actions.move(day, a, b)}
-                  onRemove={(k) => actions.remove(day, k)}
-                />
-              ))}
-            </SortableContext>
-          </ol>
-        </DndContext>
-      )}
-
-      {gUrl && (
-        <a
-          className="btn mt-4 h-auto min-h-11 w-full py-2 text-center whitespace-normal"
-          href={gUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width={18}
-            height={18}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="text-accent"
+      <div className="lg:col-start-1 lg:row-start-2">
+        {stops.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-axis p-6 text-center text-ink-2">
+            Nothing planned for this day yet. Add places with the day buttons on each card.
+          </div>
+        ) : (
+          <DndContext
+            id="day-stops"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onDragEnd}
           >
-            <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
-          </svg>
-          Open this day in Google Maps for real directions
-        </a>
-      )}
+            <ol className="mt-4" aria-label={`Stops on ${dayLabel(day)}`}>
+              <li className="grid grid-cols-[40px_1fr] items-center gap-x-2.5">
+                <span className="relative flex items-center justify-center self-stretch">
+                  <Segment kind={lineKind[0] ?? "none"} half="bottom" />
+                  <span className="font-display relative flex h-7 w-7 items-center justify-center rounded-lg border-[3px] border-surface bg-ink text-sm text-page shadow-sm">
+                    H
+                  </span>
+                </span>
+                <div className="py-2.5">
+                  <div className="text-sm leading-snug font-medium">
+                    {trip.hotel_name ?? "Hotel"}
+                  </div>
+                  <div className="mt-0.5 text-xs text-ink-2">
+                    {hotel ? "Start of the day" : "No hotel location set"}
+                  </div>
+                </div>
+              </li>
+              <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+                {stops.map((p, i) => (
+                  <SortableStop
+                    key={p.id}
+                    place={p}
+                    index={i}
+                    count={stops.length}
+                    badge={isMapped(p) ? String(++n) : null}
+                    sub={stopSub(p, legFor.get(p.id), routes[legFor.get(p.id)?.key ?? ""])}
+                    lineIn={lineKind[i]}
+                    lineOut={lineKind[i + 1] ?? "none"}
+                    onMove={(a, b) => actions.move(day, a, b)}
+                    onRemove={(k) => actions.remove(day, k)}
+                  />
+                ))}
+              </SortableContext>
+            </ol>
+          </DndContext>
+        )}
+
+        {gUrl && (
+          <a
+            className="btn mt-4 h-auto min-h-11 w-full py-2 text-center whitespace-normal"
+            href={gUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width={18}
+              height={18}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="text-accent"
+            >
+              <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+            </svg>
+            Open this day in Google Maps for real directions
+          </a>
+        )}
+      </div>
     </div>
   );
 }
