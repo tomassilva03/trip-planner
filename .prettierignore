@@ -1,0 +1,7 @@
+.next
+node_modules
+prototype.html
+seed-ny-2027.json
+package-lock.json
+supabase/.temp
+BRIEF.md

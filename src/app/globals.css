@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* Palette taken from the prototype: calm neutral surfaces, blue accent. */
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --muted: #6e6c66;
+  --grid: #e8e7e1;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.12);
+  --accent: #2a78d6;
+  --accent-soft: #d8e8fb;
+  --on-accent: #fff;
+  --good: #0a6b0a;
+  --warn: #9a5600;
+  --warn-bg: #fff1dc;
+  --bad: #b3261e;
+  --c-view: #2a78d6;
+  --c-walk: #2f8f5b;
+  --c-museum: #7b61c4;
+  --c-food: #d9822b;
+  --c-shop: #c2538b;
+  --c-night: #5560c7;
+  --c-show: #c9473f;
+  --c-do: #1b9fb5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --text: #f0efec;
+    --text-2: #c3c2b7;
+    --muted: #9a988f;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.12);
+    --accent: #5a9df0;
+    --accent-soft: #1d3b61;
+    --on-accent: #0b0b0b;
+    --good: #4cc24c;
+    --warn: #e8a54a;
+    --warn-bg: #3a2a12;
+    --bad: #ff8a80;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-grid: var(--grid);
+  --color-axis: var(--axis);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html,
+body {
+  background: var(--page);
+  color: var(--text);
+}
+
+body {
+  font: 15px/1.45 var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
+}
