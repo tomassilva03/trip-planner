@@ -10,6 +10,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["ws"],
+  experimental: {
+    // Photo uploads: 5 MB file limit plus multipart overhead.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   // The whole app sits behind a login, so every page is rendered per request.
   turbopack: {
     rules: {
