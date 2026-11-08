@@ -249,9 +249,11 @@ button:not(:disabled),
     border-color: var(--text);
     color: var(--page);
   }
+  .chip-count {
+    color: var(--muted);
+  }
   .chip[aria-pressed="true"] .chip-count {
     color: inherit;
-    opacity: 0.8;
   }
 
   .note-warn {
@@ -307,4 +309,9 @@ button:not(:disabled),
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--accent);
 }

@@ -134,7 +134,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
           </tr>
           <tr className="border-t-2 border-ink">
             <td className="font-display pt-2.5 text-[1.25rem] font-semibold">Total</td>
-            <td className="pt-2.5 text-right align-middle text-xs text-ink-2 tabular-nums">
+            <td className="pt-2.5 pr-3 text-right align-middle text-xs whitespace-nowrap text-ink-2 tabular-nums">
               {eurCents(b.total)}
             </td>
             <td
@@ -146,7 +146,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
           </tr>
           <tr>
             <td className="font-display pb-1 text-[1.125rem] font-semibold">Each</td>
-            <td className="pb-1 text-right text-xs text-ink-2 tabular-nums">
+            <td className="pr-3 pb-1 text-right text-xs whitespace-nowrap text-ink-2 tabular-nums">
               {eurCents(b.perPerson)}
             </td>
             <td

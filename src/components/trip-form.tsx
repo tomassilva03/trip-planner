@@ -47,7 +47,7 @@ function Num({
     <label className={label}>
       {name}
       <input
-        className={input}
+        className={`${input} mt-auto`}
         type="number"
         inputMode="decimal"
         step={step}
