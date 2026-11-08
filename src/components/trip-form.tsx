@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { serverError } from "@/i18n/server-errors";
 import type { TripFields, TripResult } from "@/app/trips/trip-actions";
 import { LocationSearch } from "@/components/location-search";
 import { RatesButton } from "@/components/rates-button";
@@ -108,7 +109,7 @@ export function TripForm({
   onSubmit: (fields: TripFields) => Promise<TripResult | void>;
   extra?: React.ReactNode;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const ts = t.settings;
   const [f, setF] = useState<TripFields>(initial);
   const [baseline, setBaseline] = useState(() => JSON.stringify(initial));
@@ -146,7 +147,7 @@ export function TripForm({
         ...f,
         travelers: f.travelers.map((t) => t.trim()).filter(Boolean),
       });
-      if (res && !res.ok) setError(res.error);
+      if (res && !res.ok) setError(serverError(res.error, locale));
       else if (res && res.ok) {
         setSaved(true);
         setBaseline(JSON.stringify(f));

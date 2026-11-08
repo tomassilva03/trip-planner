@@ -112,6 +112,11 @@ export const trip = ns(
     addTo: (stage: string) => `Add to ${stage.toLowerCase()}`,
     addAnItem: "Add an item",
     add: "Add",
+    // Saving
+    saveFailed: "Could not save that change. Check the connection and try again.",
+    offlineReadOnly: "You are offline, so the plan is read only for now.",
+    addFailed: (why: string) => `Could not add that item. (${why})`,
+    addFailedConnection: "Could not add that item. Check the connection and try again.",
     // Spreadsheet
     downloadSheet: "Download spreadsheet",
     makingSheet: "Making the spreadsheet…",
@@ -221,6 +226,10 @@ export const trip = ns(
     addTo: (stage: string) => `Acrescentar a ${stage.toLowerCase()}`,
     addAnItem: "Acrescentar um item",
     add: "Acrescentar",
+    saveFailed: "Não foi possível guardar a alteração. Verifica a ligação e tenta de novo.",
+    offlineReadOnly: "Estás sem ligação, por isso o plano é só de leitura por agora.",
+    addFailed: (why: string) => `Não foi possível acrescentar o item. (${why})`,
+    addFailedConnection: "Não foi possível acrescentar o item. Verifica a ligação e tenta de novo.",
     downloadSheet: "Descarregar folha de cálculo",
     makingSheet: "A criar a folha de cálculo…",
     sheetFailed: "Não foi possível criar a folha de cálculo. Tenta de novo.",

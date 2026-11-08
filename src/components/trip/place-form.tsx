@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { serverError } from "@/i18n/server-errors";
 import { createPlace, deletePlace, updatePlace, type PlaceFields } from "@/app/trips/[id]/actions";
 import { LocationSearch } from "@/components/location-search";
 import { PinPicker } from "@/components/pin-picker";
 import { CATEGORY_NAMES } from "@/lib/categories";
 import { dayLabelLong, type Place } from "@/lib/trip";
 import { PhotoField } from "./photo-field";
+import { useI18n } from "@/i18n/client";
+import { categoryName } from "@/i18n/categories";
 import type { TripState } from "./use-trip-state";
 
 type LocMode = "pin" | "none" | "far";
@@ -23,6 +26,8 @@ export function PlaceForm({
   onClose: () => void;
 }) {
   const { data, setData, say } = state;
+  const { locale, t: msg } = useI18n();
+  const tp = msg.places;
   const existing = placeId ? (data.places.find((p) => p.id === placeId) ?? null) : null;
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -66,10 +71,9 @@ export function PlaceForm({
     setError(null);
     const p = price.trim() === "" ? null : Number(price.replace(",", "."));
     if (p !== null && !(Number.isFinite(p) && p >= 0 && p <= 100000)) {
-      return setError("Price must be a number from 0 to 100,000, or empty if not checked.");
+      return setError(tp.priceRange);
     }
-    if (mode === "pin" && !pin)
-      return setError("Search for the place or tap the map to drop a pin.");
+    if (mode === "pin" && !pin) return setError(tp.needPin);
     const fields: PlaceFields = {
       name: name.trim(),
       category: category as PlaceFields["category"],
@@ -81,13 +85,14 @@ export function PlaceForm({
       off_map: mode === "far",
       fixed_date: fixed || null,
     };
-    if (!fields.name) return setError("Give the place a name.");
+    if (!fields.name) return setError(tp.needName);
     setBusy(true);
     const res = existing
       ? await updatePlace(existing.id, fields).catch(() => null)
       : await createPlace(data.trip.id, fields).catch(() => null);
     setBusy(false);
-    if (!res || !res.ok) return setError(res?.error ?? "Could not save. Check the connection.");
+    if (!res || !res.ok)
+      return setError(res?.error ? serverError(res.error, locale) : tp.couldNotSave);
 
     const cur = state.get();
     if (existing) {
@@ -102,7 +107,7 @@ export function PlaceForm({
         );
       }
       setData({ ...cur, places, plan });
-      say("Place saved.", "info");
+      say(tp.saved, "info");
       close();
     } else {
       const place: Place = {
@@ -119,7 +124,7 @@ export function PlaceForm({
         created_at: new Date().toISOString(),
       };
       setData({ ...cur, places: [...cur.places, place] });
-      say(`${place.name} added. You can add a photo now.`, "info");
+      say(tp.added(place.name), "info");
       // Stay open in edit mode so a photo can be added straight away.
       onClose();
       setTimeout(() => state.openEditor(res.id), 0);
@@ -131,7 +136,8 @@ export function PlaceForm({
     setBusy(true);
     const res = await deletePlace(existing.id).catch(() => null);
     setBusy(false);
-    if (!res || !res.ok) return setError(res && !res.ok ? res.error : "Could not delete.");
+    if (!res || !res.ok)
+      return setError(res && !res.ok ? serverError(res.error, locale) : tp.couldNotDelete);
     const cur = state.get();
     const plan = Object.fromEntries(
       Object.entries(cur.plan).map(([d, ids]) => [d, ids.filter((id) => id !== existing.id)]),
@@ -139,7 +145,7 @@ export function PlaceForm({
     const votes = { ...cur.votes };
     delete votes[existing.id];
     setData({ ...cur, places: cur.places.filter((p) => p.id !== existing.id), plan, votes });
-    say(`${existing.name} deleted.`, "info");
+    say(tp.deleted(existing.name), "info");
     close();
   };
 
@@ -164,18 +170,16 @@ export function PlaceForm({
       {confirmDelete && existing ? (
         <div className="flex flex-col gap-4 p-5" role="alertdialog" aria-labelledby="del-title">
           <h2 id="del-title" className="font-display text-2xl">
-            Delete {existing.name}?
+            {tp.deleteQ(existing.name)}
           </h2>
-          <p className="text-sm text-ink-2">
-            This removes it from the plan, deletes both votes and its photo. It cannot be undone.
-          </p>
+          <p className="text-sm text-ink-2">{tp.deleteText}</p>
           {error && <p className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" autoFocus onClick={() => setConfirmDelete(false)} className="btn">
-              Keep it
+              {tp.keepIt}
             </button>
             <button type="button" onClick={remove} disabled={busy} className="btn btn-danger">
-              {busy ? "Deleting…" : "Delete place"}
+              {busy ? tp.deleting : tp.deletePlace}
             </button>
           </div>
         </div>
@@ -183,12 +187,12 @@ export function PlaceForm({
         <form onSubmit={save} className="flex flex-col gap-4 p-5" noValidate>
           <div className="flex items-center justify-between gap-3">
             <h2 id="place-form-title" className="font-display text-2xl">
-              {existing ? "Edit place" : "Add a place"}
+              {existing ? tp.editPlace : tp.addAPlace}
             </h2>
             <button
               type="button"
               onClick={close}
-              aria-label="Close"
+              aria-label={tp.close}
               className="btn btn-ghost w-11 px-0 text-lg"
             >
               ✕
@@ -196,7 +200,7 @@ export function PlaceForm({
           </div>
 
           <label className="field-label">
-            Name
+            {tp.name}
             <input
               className={input}
               value={name}
@@ -206,19 +210,21 @@ export function PlaceForm({
             />
           </label>
           <label className="field-label">
-            Category
+            {tp.category}
             <select
               className={input}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
               {CATEGORY_NAMES.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {categoryName(c, locale)}
+                </option>
               ))}
             </select>
           </label>
           <label className="field-label">
-            Description
+            {tp.description}
             <textarea
               className="field min-h-20"
               value={description}
@@ -228,41 +234,39 @@ export function PlaceForm({
           </label>
           <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
             <label className="field-label">
-              Price $ per person
+              {tp.pricePerPerson}
               <input
                 className={input}
                 type="number"
                 inputMode="decimal"
                 min={0}
                 step="any"
-                placeholder="not checked"
+                placeholder={tp.notChecked}
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
               />
             </label>
             <label className="field-label">
-              Note
+              {tp.note}
               <input
                 className={input}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={1000}
-                placeholder="e.g. Estimate; check the official site"
+                placeholder={tp.notePlaceholder}
               />
             </label>
           </div>
-          <p className="-mt-2 text-xs text-muted">
-            Leave the price empty if not checked; 0 means free.
-          </p>
+          <p className="-mt-2 text-xs text-muted">{tp.priceHint}</p>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium text-ink-2">Location</legend>
+            <legend className="mb-1 text-sm font-medium text-ink-2">{tp.location}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {(
                 [
-                  ["pin", "On the map"],
-                  ["none", "No fixed location"],
-                  ["far", "Too far to draw"],
+                  ["pin", tp.onTheMap],
+                  ["none", tp.noFixedLocation],
+                  ["far", tp.tooFar],
                 ] as const
               ).map(([v, l]) => (
                 <label key={v} className="inline-flex min-h-10 items-center gap-2">
@@ -283,21 +287,19 @@ export function PlaceForm({
                 <LocationSearch near={center} onPick={(r) => setPin({ lat: r.lat, lng: r.lng })} />
                 <PinPicker value={pin} center={center} onChange={setPin} />
                 <p className="text-xs text-muted">
-                  {pin
-                    ? `Pin at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}. Drag it to adjust.`
-                    : "Tap the map to drop the pin."}
+                  {pin ? tp.pinAt(pin.lat.toFixed(5), pin.lng.toFixed(5)) : tp.tapToPin}
                 </p>
               </>
             )}
           </fieldset>
 
           <label className="field-label">
-            Only on one day (events such as a game)
+            {tp.onlyOneDay}
             <select className={input} value={fixed} onChange={(e) => setFixed(e.target.value)}>
-              <option value="">Any day</option>
+              <option value="">{tp.anyDay}</option>
               {data.days.map((d) => (
                 <option key={d} value={d}>
-                  {dayLabelLong(d)}
+                  {dayLabelLong(d, locale)}
                 </option>
               ))}
             </select>
@@ -315,7 +317,7 @@ export function PlaceForm({
               }}
             />
           ) : (
-            <p className="text-sm text-ink-2">You can add a photo after saving.</p>
+            <p className="text-sm text-ink-2">{tp.photoAfterSave}</p>
           )}
 
           {error && (
@@ -330,17 +332,17 @@ export function PlaceForm({
                 onClick={() => setConfirmDelete(true)}
                 className="btn btn-ghost text-bad"
               >
-                Delete place
+                {tp.deletePlace}
               </button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <button type="button" onClick={close} className="btn">
-                Cancel
+                {tp.cancel}
               </button>
               <button type="submit" disabled={busy} className="btn btn-primary px-5">
-                {busy ? "Saving…" : existing ? "Save" : "Add place"}
+                {busy ? tp.saving : existing ? tp.save : tp.addPlace}
               </button>
             </div>
           </div>

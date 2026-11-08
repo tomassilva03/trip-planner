@@ -5,18 +5,14 @@ import { CATEGORIES, categoryIndex } from "@/lib/categories";
 import { dayOf, passesFilter, type StatusFilter } from "@/lib/trip";
 import { Icon } from "./icons";
 import { PlaceCard } from "./place-card";
+import { useI18n } from "@/i18n/client";
+import { categoryName } from "@/i18n/categories";
 import type { TripState } from "./use-trip-state";
 
 type Layout = "grid" | "list";
 const LAYOUT_KEY = "places-layout";
 
-const STATUS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All places" },
-  { value: "off", label: "Not on the plan" },
-  { value: "on", label: "On the plan" },
-  { value: "yes", label: "Both said yes" },
-  { value: "hide", label: "Hide the ones someone said no to" },
-];
+const STATUS: StatusFilter[] = ["all", "off", "on", "yes", "hide"];
 
 export function PlacesView({
   state,
@@ -28,6 +24,8 @@ export function PlacesView({
   onAdd?: () => void;
 }) {
   const { data, actions } = state;
+  const { locale, t: msg } = useI18n();
+  const tp = msg.places;
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -81,7 +79,7 @@ export function PlacesView({
   );
 
   return (
-    <section aria-label="Places">
+    <section aria-label={tp.places}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative min-w-36 flex-[1_1_100%] sm:flex-[1_1_200px]">
           <svg
@@ -101,38 +99,38 @@ export function PlacesView({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search places"
-            aria-label="Search places"
+            placeholder={tp.search}
+            aria-label={tp.search}
             className="field pl-10"
           />
         </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusFilter)}
-          aria-label="Filter by status"
+          aria-label={tp.filterByStatus}
           className="field w-auto max-w-full min-w-0 flex-1 pr-8 sm:flex-none"
         >
-          {STATUS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
+          {STATUS.map((v) => (
+            <option key={v} value={v}>
+              {tp.status[v]}
             </option>
           ))}
         </select>
         {onAdd && (
           <button type="button" onClick={onAdd} className="btn btn-primary">
-            Add place
+            {tp.addPlace}
           </button>
         )}
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Categories">
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={tp.categories}>
         <button
           type="button"
           aria-pressed={category === "all"}
           onClick={() => setCategory("all")}
           className="chip"
         >
-          All <span className="chip-count num">{data.places.length}</span>
+          {tp.all} <span className="chip-count num">{data.places.length}</span>
         </button>
         {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
           <button
@@ -145,20 +143,20 @@ export function PlacesView({
             <span style={{ color: category === c.name ? "inherit" : `var(--c-${c.key})` }}>
               <CategoryIcon category={c.name} size={14} />
             </span>
-            {c.name} <span className="chip-count num">{counts[c.name]}</span>
+            {categoryName(c.name, locale)} <span className="chip-count num">{counts[c.name]}</span>
           </button>
         ))}
       </div>
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm text-ink-2" aria-live="polite">
-          {list.length} of {data.places.length} places
+          {tp.count(list.length, data.places.length)}
         </p>
-        <div className="flex rounded-[14px] bg-raised p-1" role="group" aria-label="Layout">
+        <div className="flex rounded-[14px] bg-raised p-1" role="group" aria-label={tp.layout}>
           {(
             [
-              ["grid", "Grid", "places"],
-              ["list", "List", "list"],
+              ["grid", tp.grid, "places"],
+              ["list", tp.list, "list"],
             ] as const
           ).map(([id, label, icon]) => (
             <button
@@ -179,7 +177,7 @@ export function PlacesView({
 
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-axis p-8 text-center text-ink-2">
-          No places match. Clear the search or the filters.
+          {tp.noMatch}
         </div>
       ) : (
         <div

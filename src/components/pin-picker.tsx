@@ -2,6 +2,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MlMap, Marker as MlMarker } from "maplibre-gl";
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/i18n/client";
 
 type Point = { lat: number; lng: number };
 
@@ -15,6 +16,7 @@ export function PinPicker({
   center: Point;
   onChange: (p: Point) => void;
 }) {
+  const { t: msg } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const marker = useRef<MlMarker | null>(null);
@@ -92,7 +94,7 @@ export function PinPicker({
       ref={box}
       className="h-56 w-full overflow-hidden rounded-lg border border-line bg-grid"
       role="application"
-      aria-label="Map: tap to drop the pin for this place"
+      aria-label={msg.places.pinMap}
     />
   );
 }

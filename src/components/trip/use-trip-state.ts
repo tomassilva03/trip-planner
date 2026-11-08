@@ -10,6 +10,8 @@ import {
 } from "@/app/trips/[id]/travel-actions";
 import type { TripData } from "@/lib/data";
 import type { Stage } from "@/lib/travel";
+import { useI18n } from "@/i18n/client";
+import { serverError } from "@/i18n/server-errors";
 import { assignPlace, canBeOnDay, moveInDay, removeFromDay, type Plan } from "@/lib/trip";
 
 export type Notice = { id: number; text: string; kind: "error" | "info" };
@@ -24,6 +26,8 @@ function changedDays(a: Plan, b: Plan) {
  * and is rolled back with a message if the save fails.
  */
 export function useTripState(initial: TripData) {
+  const { locale, t: msg } = useI18n();
+  const tt = msg.trip;
   const [data, setDataState] = useState(initial);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(0);
@@ -49,14 +53,10 @@ export function useTripState(initial: TripData) {
   }, []);
 
   const run = useCallback(
-    async (
-      next: TripData,
-      save: () => Promise<ActionResult>,
-      failText = "Could not save that change. Check the connection and try again.",
-    ) => {
+    async (next: TripData, save: () => Promise<ActionResult>, failText = tt.saveFailed) => {
       const before = dataRef.current;
       if (typeof navigator !== "undefined" && !navigator.onLine) {
-        say("You are offline, so the plan is read only for now.");
+        say(tt.offlineReadOnly);
         return;
       }
       setData(next);
@@ -65,7 +65,7 @@ export function useTripState(initial: TripData) {
         const res = await save();
         if (!res.ok) {
           setData(before);
-          say(`${failText} (${res.error})`);
+          say(`${failText} (${serverError(res.error, locale)})`);
         }
       } catch {
         setData(before);
@@ -74,7 +74,7 @@ export function useTripState(initial: TripData) {
         setSaving((n) => n - 1);
       }
     },
-    [say, setData],
+    [say, setData, tt, locale],
   );
 
   const updatePlan = useCallback(
@@ -140,14 +140,14 @@ export function useTripState(initial: TripData) {
       async addCheck(stage: Stage, text: string): Promise<boolean> {
         const cur = dataRef.current;
         if (typeof navigator !== "undefined" && !navigator.onLine) {
-          say("You are offline, so the plan is read only for now.");
+          say(tt.offlineReadOnly);
           return false;
         }
         setSaving((n) => n + 1);
         try {
           const res = await addChecklistItem({ tripId: cur.trip.id, stage, text });
           if (!res.ok) {
-            say(`Could not add that item. (${res.error})`);
+            say(tt.addFailed(serverError(res.error, locale)));
             return false;
           }
           const now = dataRef.current;
@@ -171,7 +171,7 @@ export function useTripState(initial: TripData) {
           });
           return true;
         } catch {
-          say("Could not add that item. Check the connection and try again.");
+          say(tt.addFailedConnection);
           return false;
         } finally {
           setSaving((n) => n - 1);
@@ -185,7 +185,7 @@ export function useTripState(initial: TripData) {
         );
       },
     }),
-    [run, updatePlan, say, setData],
+    [run, updatePlan, say, setData, tt, locale],
   );
 
   const budget = useMemo(

@@ -78,6 +78,13 @@ export function googleDayUrl(
  * Known clashes: an event with a fixed date on the same day as a far-away day trip
  * (a place marked off the map), e.g. the Knicks game on the ski day.
  */
+/** Each event on the same day as a far-away day trip: { event, trip } names. */
+export function dayClashes(stops: Pick<PlaceRow, "name" | "fixed_date" | "off_map">[]) {
+  const events = stops.filter((p) => p.fixed_date);
+  const trips = stops.filter((p) => p.off_map);
+  return events.flatMap((e) => trips.map((t) => ({ event: e.name, trip: t.name })));
+}
+
 export function dayWarnings(
   stops: Pick<PlaceRow, "name" | "fixed_date" | "off_map">[],
   otherDays: string[] = [],

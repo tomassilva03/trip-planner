@@ -2,6 +2,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MlMap, Marker as MlMarker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/i18n/client";
 import type { Route } from "@/app/api/routes/route";
 import type { Leg, LatLng } from "@/lib/geo";
 
@@ -59,6 +60,8 @@ function lineFeatures(legs: Leg[], routes: Props["routes"], long: boolean) {
 const NO_TRANSFERS: MapTransfer[] = [];
 
 export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANSFERS }: Props) {
+  const { t: msg } = useI18n();
+  const td = msg.days;
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<MlMarker[]>([]);
@@ -197,7 +200,7 @@ export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANS
         .forEach((l) => {
           const el = document.createElement("div");
           el.className = "map-leg-tag";
-          el.textContent = "subway likely";
+          el.textContent = td.subwayLikely;
           markers.current.push(
             new ml.Marker({ element: el })
               .setLngLat([(l.from[1] + l.to[1]) / 2, (l.from[0] + l.to[0]) / 2])
@@ -227,7 +230,7 @@ export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANS
     return () => {
       alive = false;
     };
-  }, [ready, hotel, stops, legs, routes, transfers]);
+  }, [ready, hotel, stops, legs, routes, transfers, td]);
 
   // Fit to the day's points when they change.
   const fit = () => {
@@ -271,7 +274,7 @@ export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANS
       />
       {failed && (
         <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-ink-2">
-          The map could not load. The list below still has every stop.
+          {td.mapFailed}
         </p>
       )}
       <button
@@ -279,7 +282,7 @@ export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANS
         onClick={fit}
         className="btn btn-sm absolute top-2.5 left-2.5 text-[0.9375rem]"
       >
-        Fit the day
+        {td.fitDay}
       </button>
     </div>
   );

@@ -3,6 +3,8 @@ import { memo, useState } from "react";
 import { CategoryIcon } from "@/components/category-icon";
 import { categoryColor } from "@/lib/categories";
 import { priceText } from "@/lib/format";
+import { useI18n } from "@/i18n/client";
+import { categoryName } from "@/i18n/categories";
 import {
   canBeOnDay,
   dayLabel,
@@ -10,7 +12,6 @@ import {
   effectivePrice,
   mapsUrl,
   photosUrl,
-  VOTE_TEXT,
   type Place,
 } from "@/lib/trip";
 
@@ -45,6 +46,7 @@ function PriceInput({
   place: Place;
   onPrice: (id: string, price: number | null) => void;
 }) {
+  const { t: msg } = useI18n();
   const price = effectivePrice(place);
   const shown = price === null ? "" : String(price);
   const [draft, setDraft] = useState<string | null>(null);
@@ -59,7 +61,7 @@ function PriceInput({
   };
   return (
     <label className="inline-flex items-center gap-1.5 text-sm text-ink-2">
-      Your price $
+      {msg.places.yourPrice}
       <input
         type="number"
         min={0}
@@ -74,7 +76,7 @@ function PriceInput({
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           if (e.key === "Escape") setDraft(null);
         }}
-        aria-label={`Price per person in dollars for ${place.name}`}
+        aria-label={msg.places.priceFor(place.name)}
         className="field num h-11 w-[4.75rem] px-2.5 text-right"
       />
     </label>
@@ -95,12 +97,14 @@ function PlaceCardInner({
   list = false,
 }: Props) {
   const price = effectivePrice(place);
+  const { locale, t: msg } = useI18n();
+  const tp = msg.places;
   const allYes = travelers.length > 0 && travelers.every((t) => votes?.[t] === 1);
   const noLocation = place.lat === null || place.lng === null;
   const notes = [
-    noLocation && "no fixed location",
-    place.off_map && "not on the map",
-    place.fixed_date && `only on ${dayLabelLong(place.fixed_date)}`,
+    noLocation && tp.noLocation,
+    place.off_map && tp.notOnMap,
+    place.fixed_date && tp.onlyOn(dayLabelLong(place.fixed_date, locale)),
   ].filter(Boolean) as string[];
 
   if (list) {
@@ -132,7 +136,7 @@ function PlaceCardInner({
               className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
-            <CategoryIcon category={place.category} size={32} />
+            <CategoryIcon category={categoryName(place.category, locale)} size={32} />
           )}
         </div>
 
@@ -141,12 +145,12 @@ function PlaceCardInner({
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <span className="inline-flex items-center gap-1 text-ink-2">
               <span className="text-[var(--c)]">
-                <CategoryIcon category={place.category} size={14} />
+                <CategoryIcon category={categoryName(place.category, locale)} size={14} />
               </span>
-              {place.category}
+              {categoryName(place.category, locale)}
             </span>
             <span className={price === null ? "text-ink-2 italic" : "font-medium text-ink"}>
-              {priceText(price)}
+              {priceText(price, locale)}
             </span>
             {notes.map((n) => (
               <span
@@ -164,7 +168,7 @@ function PlaceCardInner({
           )}
           {place.photo_url && place.photo_credit && (
             <p className="mt-1 truncate text-xs text-muted">
-              Photo: {place.photo_credit}
+              {tp.photo} {place.photo_credit}
               {place.photo_license ? `, ${place.photo_license}` : ""}
             </p>
           )}
@@ -172,7 +176,7 @@ function PlaceCardInner({
 
         <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:max-w-[460px] lg:justify-end">
           <label className="sr-only" htmlFor={`day-${place.id}`}>
-            Day for {place.name}
+            {tp.dayFor(place.name)}
           </label>
           <select
             id={`day-${place.id}`}
@@ -184,10 +188,10 @@ function PlaceCardInner({
             }}
             className={`field h-11 w-auto pr-8 ${plannedDay ? "border-ink font-medium" : ""}`}
           >
-            <option value="">Not on the plan</option>
+            <option value="">{tp.notOnPlan}</option>
             {days.map((d) => (
               <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
-                {dayLabelLong(d)}
+                {dayLabelLong(d, locale)}
               </option>
             ))}
           </select>
@@ -198,10 +202,10 @@ function PlaceCardInner({
                 key={t}
                 type="button"
                 onClick={() => onVote(place.id, t)}
-                aria-label={`${t} vote for ${place.name}: ${v ? VOTE_TEXT[v] : "none"}`}
+                aria-label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[0.9375rem] ${VOTE_STYLE[v]}`}
               >
-                {t} <b className="font-medium">{VOTE_TEXT[v]}</b>
+                {t} <b className="font-medium">{tp.vote[v]}</b>
                 {VOTE_MARK[v] && (
                   <span aria-hidden="true" className="text-xs">
                     {VOTE_MARK[v]}
@@ -218,11 +222,11 @@ function PlaceCardInner({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Map
+              {tp.map}
             </a>
             {onEdit && (
               <button type="button" className="link" onClick={() => onEdit(place.id)}>
-                Edit
+                {tp.edit}
               </button>
             )}
           </span>
@@ -261,19 +265,19 @@ function PlaceCardInner({
               className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
-            <CategoryIcon category={place.category} size={52} />
+            <CategoryIcon category={categoryName(place.category, locale)} size={52} />
           )}
           {plannedDay && (
             <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pr-3 pl-2 text-[0.8125rem] font-medium text-ink shadow">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
-              {dayLabel(plannedDay)}
+              {dayLabel(plannedDay, locale)}
             </span>
           )}
           <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink shadow">
             <span className="text-[var(--c)]">
-              <CategoryIcon category={place.category} size={13} />
+              <CategoryIcon category={categoryName(place.category, locale)} size={13} />
             </span>
-            {place.category}
+            {categoryName(place.category, locale)}
           </span>
         </div>
         {place.photo_url && place.photo_credit && (
@@ -285,11 +289,13 @@ function PlaceCardInner({
                 rel="noopener noreferrer"
                 className="hover:text-ink hover:underline"
               >
-                Photo: {place.photo_credit}
+                {tp.photo} {place.photo_credit}
                 {place.photo_license ? `, ${place.photo_license}` : ""}
               </a>
             ) : (
-              <>Photo: {place.photo_credit}</>
+              <>
+                {tp.photo} {place.photo_credit}
+              </>
             )}
           </figcaption>
         )}
@@ -300,7 +306,7 @@ function PlaceCardInner({
           <h3 className="font-display text-[1.25rem] leading-tight">{place.name}</h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.9375rem]">
             <span className={price === null ? "text-ink-2 italic" : "font-medium text-ink"}>
-              {priceText(price)}
+              {priceText(price, locale)}
             </span>
             {notes.map((n) => (
               <span
@@ -317,11 +323,7 @@ function PlaceCardInner({
           <p className="border-l-2 border-axis pl-2 text-xs text-muted">{place.cost_note}</p>
         )}
 
-        <div
-          className="flex flex-wrap gap-1.5"
-          role="group"
-          aria-label={`Plan day for ${place.name}`}
-        >
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tp.planDayFor(place.name)}>
           {days.map((d) => {
             const on = plannedDay === d;
             const allowed = canBeOnDay(place, d);
@@ -331,7 +333,7 @@ function PlaceCardInner({
                 type="button"
                 aria-pressed={on}
                 disabled={!allowed}
-                aria-label={`${on ? "Remove from" : "Add to"} ${dayLabel(d)}`}
+                aria-label={on ? tp.removeFrom(dayLabel(d, locale)) : tp.addTo(dayLabel(d, locale))}
                 onClick={() => onAssign(place.id, d)}
                 className={`num min-h-11 min-w-[3.5rem] rounded-[10px] border px-2 text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
                   on
@@ -339,7 +341,7 @@ function PlaceCardInner({
                     : "border-line bg-surface text-ink-2 hover:border-[var(--border-strong)] hover:text-ink"
                 }`}
               >
-                {dayLabel(d)}
+                {dayLabel(d, locale)}
               </button>
             );
           })}
@@ -353,10 +355,10 @@ function PlaceCardInner({
                 key={t}
                 type="button"
                 onClick={() => onVote(place.id, t)}
-                aria-label={`${t} vote for ${place.name}: ${v ? VOTE_TEXT[v] : "none"}`}
+                aria-label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[0.9375rem] ${VOTE_STYLE[v]}`}
               >
-                {t} <b className="font-medium">{VOTE_TEXT[v]}</b>
+                {t} <b className="font-medium">{tp.vote[v]}</b>
                 {VOTE_MARK[v] && (
                   <span aria-hidden="true" className="text-xs">
                     {VOTE_MARK[v]}
@@ -365,7 +367,7 @@ function PlaceCardInner({
               </button>
             );
           })}
-          {allYes && <span className="text-sm font-medium text-good">✓ Both yes</span>}
+          {allYes && <span className="text-sm font-medium text-good">{tp.bothYes}</span>}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-grid pt-3 text-sm">
@@ -375,14 +377,14 @@ function PlaceCardInner({
             target="_blank"
             rel="noopener noreferrer"
           >
-            See photos
+            {tp.seePhotos}
           </a>
           <a className="link" href={mapsUrl(place, city)} target="_blank" rel="noopener noreferrer">
-            Google Maps
+            {tp.googleMaps}
           </a>
           {onEdit && (
             <button type="button" className="link" onClick={() => onEdit(place.id)}>
-              Edit
+              {tp.edit}
             </button>
           )}
           <span className="ml-auto">

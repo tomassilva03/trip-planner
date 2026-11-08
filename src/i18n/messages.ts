@@ -2,8 +2,12 @@ import type { Locale } from "./locale";
 import { app } from "./messages/app";
 import { settings } from "./messages/settings";
 import { trip } from "./messages/trip";
+import { places } from "./messages/places";
+import { days } from "./messages/days";
+import { flight } from "./messages/flight";
+import { sheet } from "./messages/sheet";
 
-const all = { app, settings, trip };
+const all = { app, settings, trip, places, days, flight, sheet };
 type All = typeof all;
 export type Messages = { [K in keyof All]: All[K]["en"] };
 

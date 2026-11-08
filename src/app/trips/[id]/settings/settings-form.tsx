@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { serverError } from "@/i18n/server-errors";
 import {
   deleteBudgetItem,
   deleteTrip,
@@ -23,7 +24,7 @@ function ItemRow({
   onSaved: (row: BudgetItemRow) => void;
   onDeleted: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const ts = t.settings;
   const [f, setF] = useState(item);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "confirm">("idle");
@@ -48,7 +49,7 @@ function ItemRow({
     const res = await saveBudgetItem(fields).catch(() => null);
     if (!res || !res.ok) {
       setState("idle");
-      return setError(res && !res.ok ? res.error : ts.couldNotSaveShort);
+      return setError(res && !res.ok ? serverError(res.error, locale) : ts.couldNotSaveShort);
     }
     setState("saved");
     onSaved(f);
@@ -58,7 +59,7 @@ function ItemRow({
     const res = await deleteBudgetItem(item.id).catch(() => null);
     if (!res || !res.ok) {
       setState("idle");
-      return setError(res && !res.ok ? res.error : ts.couldNotDelete);
+      return setError(res && !res.ok ? serverError(res.error, locale) : ts.couldNotDelete);
     }
     onDeleted(item.id);
   };

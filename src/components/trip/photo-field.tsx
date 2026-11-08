@@ -1,6 +1,8 @@
 "use client";
 import { useId, useState } from "react";
+import { serverError } from "@/i18n/server-errors";
 import { removePlacePhoto, uploadPlacePhoto } from "@/app/trips/[id]/photo-actions";
+import { useI18n } from "@/i18n/client";
 import { CategoryIcon } from "@/components/category-icon";
 import { shrinkImage } from "@/lib/image";
 import type { Place } from "@/lib/trip";
@@ -18,6 +20,8 @@ export function PhotoField({
   place: Place;
   onChange: (patch: PhotoPatch) => void;
 }) {
+  const { locale, t: msg } = useI18n();
+  const tp = msg.places;
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +36,7 @@ export function PhotoField({
       form.set("placeId", place.id);
       form.set("photo", blob, "photo.jpg");
       const res = await uploadPlacePhoto(form);
-      if (!res.ok) setError(res.error);
+      if (!res.ok) setError(serverError(res.error, locale));
       else
         onChange({
           photo_path: res.photo_path,
@@ -42,7 +46,7 @@ export function PhotoField({
           photo_source_url: null,
         });
     } catch {
-      setError("The upload failed. Check the connection and try again.");
+      setError(tp.uploadFailed);
     } finally {
       setBusy(false);
     }
@@ -53,7 +57,8 @@ export function PhotoField({
     setError(null);
     const res = await removePlacePhoto(place.id).catch(() => null);
     setBusy(false);
-    if (!res || !res.ok) return setError(res?.error ?? "Could not remove the photo.");
+    if (!res || !res.ok)
+      return setError(res?.error ? serverError(res.error, locale) : tp.couldNotRemovePhoto);
     onChange({
       photo_path: null,
       photo_url: null,
@@ -65,14 +70,14 @@ export function PhotoField({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium text-ink-2">Photo</legend>
+      <legend className="mb-1 text-sm font-medium text-ink-2">{tp.photoLegend}</legend>
       <div className="flex items-center gap-3">
         <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-line bg-grid text-ink-2">
           {place.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={place.photo_url}
-              alt={`Photo of ${place.name}`}
+              alt={tp.photoOf(place.name)}
               width={112}
               height={80}
               className="h-full w-full object-cover"
@@ -86,7 +91,7 @@ export function PhotoField({
             htmlFor={id}
             className={`btn btn-sm ${busy ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
           >
-            {busy ? "Working…" : place.photo_url ? "Replace photo" : "Upload photo"}
+            {busy ? tp.working : place.photo_url ? tp.replacePhoto : tp.uploadPhoto}
           </label>
           <input
             id={id}
@@ -106,7 +111,7 @@ export function PhotoField({
               disabled={busy}
               className="btn btn-sm btn-ghost justify-start text-bad"
             >
-              Remove photo
+              {tp.removePhoto}
             </button>
           )}
         </div>
@@ -124,7 +129,7 @@ export function PhotoField({
                 rel="noopener noreferrer"
                 className="link"
               >
-                source
+                {tp.source}
               </a>
             </>
           )}

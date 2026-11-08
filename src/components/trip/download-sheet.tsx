@@ -15,7 +15,7 @@ export function DownloadSheet({
   state: TripState;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +28,7 @@ export function DownloadSheet({
         import("@/lib/trip-sheet"),
       ]);
       const { data, budget } = state;
-      const bytes = buildXlsx(tripSheets(data, budget));
+      const bytes = buildXlsx(tripSheets(data, budget, locale));
       const blob = new Blob([bytes as BlobPart], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });

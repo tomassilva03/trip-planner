@@ -1,11 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useOnline } from "@/components/pwa";
+import { useI18n } from "@/i18n/client";
 import { bboxOf, saveMapOffline } from "@/lib/offline-map";
 
 /** Downloads the map tiles around all the trip's places for offline use. */
 export function SaveMapButton({ points }: { points: [number, number][] }) {
   const online = useOnline();
+  const { t: i18n } = useI18n();
+  const td = i18n.days;
   const [state, setState] = useState<{ done: number; total: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const bbox = bboxOf(points);
@@ -13,7 +16,7 @@ export function SaveMapButton({ points }: { points: [number, number][] }) {
 
   const run = async () => {
     if (!navigator.serviceWorker?.controller) {
-      setMsg("Offline maps need the app version of the site (it is on once the site is deployed).");
+      setMsg(td.offlineNeedsApp);
       return;
     }
     setMsg(null);
@@ -25,9 +28,9 @@ export function SaveMapButton({ points }: { points: [number, number][] }) {
         `https://tiles.openfreemap.org/styles/${dark ? "dark" : "liberty"}`,
         (done, total) => setState({ done, total }),
       );
-      setMsg(`Map saved for offline use (${r.saved} of ${r.total} files).`);
+      setMsg(td.mapSaved(r.saved, r.total));
     } catch {
-      setMsg("Could not save the map. Try again with a better connection.");
+      setMsg(td.mapSaveFailed);
     } finally {
       setState(null);
     }
@@ -41,9 +44,7 @@ export function SaveMapButton({ points }: { points: [number, number][] }) {
         disabled={!online || state !== null}
         className="btn btn-sm"
       >
-        {state
-          ? `Saving map… ${state.done} / ${state.total || "?"}`
-          : "Save the map for offline use"}
+        {state ? td.savingMap(state.done, String(state.total || "?")) : td.saveMap}
       </button>
       {msg && (
         <span role="status" className="text-ink-2">

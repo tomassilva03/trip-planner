@@ -5,12 +5,14 @@
 import type { Budget, BudgetLine } from "./budget";
 import { kmText } from "./format";
 import { dayLegs, hotelPoint, isMapped, type Leg } from "./geo";
-import { arrivalDate, beAtAirport, hhmm, legLabel, type FlightRow } from "./travel";
+import { arrivalDate, beAtAirport, hhmm, type FlightRow } from "./travel";
+import { categoryName } from "@/i18n/categories";
+import type { Locale } from "@/i18n/locale";
+import { messages } from "@/i18n/messages";
 import {
   dayLabelLong,
   effectivePrice,
   mapsUrl,
-  VOTE_TEXT,
   type Place,
   type Plan,
   type TripRow,
@@ -32,22 +34,42 @@ const hotelMapsUrl = (t: TripRow) =>
     [t.hotel_name, t.hotel_address].filter(Boolean).join(", "),
   )}`;
 
-const flightText = (f: FlightRow) =>
-  `${f.from_code} ${hhmm(f.depart_time)} to ${f.to_code} ${hhmm(f.arrive_time)}` +
-  (f.arrive_day_offset ? ` (+${f.arrive_day_offset} day)` : "") +
-  (f.airline ? `, ${f.airline}` : "") +
-  (f.stops ? `, ${f.stops}` : ", direct");
+/** The texts for one language: the sheet's own, flight names and votes. */
+const texts = (locale: Locale) => {
+  const m = messages(locale);
+  return { s: m.sheet, leg: (l: string) => m.trip.leg[l] ?? m.trip.flight, vote: m.places.vote };
+};
+type Texts = ReturnType<typeof texts>;
+
+const flightText = (f: FlightRow, x: Texts) =>
+  x.s.flightText(
+    f.from_code,
+    hhmm(f.depart_time),
+    f.to_code,
+    hhmm(f.arrive_time),
+    f.arrive_day_offset,
+    f.airline,
+    f.stops,
+  );
 
 /** How a stop is reached: the leg into it, as on the day map (straight-line distances). */
-function gettingThere(p: Place, leg: Leg | undefined, fromHotel: boolean): string {
-  if (p.off_map) return "Off the map: too far to draw";
-  if (p.lat === null || p.lng === null) return "No fixed location";
-  if (!leg) return "Start of the day";
-  const from = fromHotel ? "from the hotel" : "from the previous stop";
-  return leg.long ? `${kmText(leg.km)} ${from}, subway likely` : `${kmText(leg.km)} ${from}`;
+function gettingThere(
+  p: Place,
+  leg: Leg | undefined,
+  fromHotel: boolean,
+  x: Texts,
+  locale: Locale,
+): string {
+  if (p.off_map) return x.s.offMap;
+  if (p.lat === null || p.lng === null) return x.s.noLocation;
+  if (!leg) return x.s.startOfDay;
+  const from = fromHotel ? x.s.fromHotel : x.s.fromPrevious;
+  const km = `${kmText(leg.km, locale)} ${from}`;
+  return leg.long ? km + x.s.subwayLikely : km;
 }
 
-export function itinerarySheet(d: SheetTrip): Sheet {
+export function itinerarySheet(d: SheetTrip, locale: Locale = "en"): Sheet {
+  const x = texts(locale);
   const { trip: t, plan, votes } = d;
   const travelers = t.travelers;
   const byId = new Map(d.places.map((p) => [p.id, p]));
@@ -57,7 +79,7 @@ export function itinerarySheet(d: SheetTrip): Sheet {
 
   const rows: Row[] = [];
   for (const day of d.days) {
-    const label = dayLabelLong(day);
+    const label = dayLabelLong(day, locale);
     const stops = (plan[day] ?? []).map((id) => byId.get(id)).filter((p): p is Place => !!p);
     const legs = dayLegs(hotel, stops);
     // Leg into each mapped stop, in order.
@@ -74,16 +96,15 @@ export function itinerarySheet(d: SheetTrip): Sheet {
         row([
           label,
           null,
-          `${legLabel(f.leg)}: ${flightText(f)}`,
-          "Flight",
+          `${x.leg(f.leg)}: ${flightText(f, x)}`,
+          x.s.flight,
           null,
-          `Land ${hhmm(f.arrive_time)}, then to the hotel` +
-            (t.hotel_check_in ? ` (check-in ${t.hotel_check_in})` : ""),
+          x.s.land(hhmm(f.arrive_time), t.hotel_check_in),
         ]),
       );
     }
 
-    if (!stops.length) rows.push(row([label, null, "Nothing planned yet"]));
+    if (!stops.length) rows.push(row([label, null, x.s.nothingPlanned]));
     stops.forEach((p, i) => {
       const price = effectivePrice(p);
       const into = legFor.get(p.id);
@@ -91,15 +112,19 @@ export function itinerarySheet(d: SheetTrip): Sheet {
         label,
         i + 1,
         p.name,
-        p.category,
-        price === null ? "Not checked" : price === 0 ? "Free" : { money: price, currency: "USD" },
-        gettingThere(p, into?.leg, into?.fromHotel ?? false),
+        categoryName(p.category, locale),
+        price === null
+          ? x.s.notChecked
+          : price === 0
+            ? x.s.free
+            : { money: price, currency: "USD" },
+        gettingThere(p, into?.leg, into?.fromHotel ?? false, x, locale),
         p.cost_note ?? null,
         ...travelers.map((n) => {
           const v = votes[p.id]?.[n] ?? 0;
-          return v ? VOTE_TEXT[v] : null;
+          return v ? x.vote[v] : null;
         }),
-        { link: mapsUrl(p, t.city), text: "Open" },
+        { link: mapsUrl(p, t.city), text: x.s.open },
       ]);
     });
 
@@ -111,41 +136,41 @@ export function itinerarySheet(d: SheetTrip): Sheet {
         row([
           label,
           null,
-          `${legLabel(f.leg)}: ${flightText(f)}`,
-          "Flight",
+          `${x.leg(f.leg)}: ${flightText(f, x)}`,
+          x.s.flight,
           null,
-          `Be at ${f.from_code} by ${be.time}` +
-            (t.hotel_check_out ? `; check-out ${t.hotel_check_out}` : ""),
+          x.s.beAt(f.from_code, be.time, t.hotel_check_out),
         ]),
       );
     }
   }
 
   return {
-    name: "Itinerary",
+    name: x.s.itinerary,
     columns: [
-      { header: "Day", width: 14 },
+      { header: x.s.day, width: 14 },
       { header: "#", width: 4 },
-      { header: "Place", width: 40 },
-      { header: "Category", width: 18 },
-      { header: "Price per person", width: 16 },
-      { header: "Getting there", width: 40 },
-      { header: "Price note", width: 40 },
-      ...travelers.map((n) => ({ header: `${n}’s vote`, width: 12 })),
-      { header: "Google Maps", width: 12 },
+      { header: x.s.place, width: 40 },
+      { header: x.s.category, width: 20 },
+      { header: x.s.pricePP, width: 16 },
+      { header: x.s.gettingThere, width: 40 },
+      { header: x.s.priceNote, width: 40 },
+      ...travelers.map((n) => ({ header: x.s.vote(n), width: 14 })),
+      { header: x.s.googleMaps, width: 12 },
     ],
     rows,
   };
 }
 
-export function budgetSheet(t: TripRow, b: Budget): Sheet {
+export function budgetSheet(t: TripRow, b: Budget, locale: Locale = "en"): Sheet {
+  const { s: m } = texts(locale);
   const line = (l: BudgetLine): Row => [
-    l.kind === "activity" ? "Activities on the plan" : "Fixed costs",
-    l.day ? `${l.name} (${dayLabelLong(l.day)})` : l.name,
+    l.kind === "activity" ? m.activities : m.fixedCosts,
+    l.day ? `${l.name} (${dayLabelLong(l.day, locale)})` : l.name,
     { money: l.unit, currency: l.currency },
     Number(l.qty.toFixed(2)),
     { money: l.eur, currency: "EUR" },
-    l.kind === "activity" ? "From the plan" : l.checked ? "Quoted" : "Estimate",
+    l.kind === "activity" ? m.fromPlan : l.checked ? m.quoted : m.estimate,
   ];
   const total = (label: string, eur: number, bold = false): Row => [
     null,
@@ -156,91 +181,93 @@ export function budgetSheet(t: TripRow, b: Budget): Sheet {
     null,
   ];
   return {
-    name: "Budget",
+    name: m.budget,
     columns: [
-      { header: "Part", width: 22 },
-      { header: "Item", width: 46 },
-      { header: "Price each", width: 13 },
-      { header: "Qty", width: 7 },
-      { header: "EUR", width: 13 },
-      { header: "Price is", width: 14 },
+      { header: m.part, width: 22 },
+      { header: m.item, width: 46 },
+      { header: m.priceEach, width: 14 },
+      { header: m.qty, width: 7 },
+      { header: m.eur, width: 13 },
+      { header: m.priceIs, width: 16 },
     ],
     rows: [
       ...b.fixed.map(line),
       ...b.activities.map(line),
       ...b.unpriced.map((u): Row => [
-        "Activities on the plan",
-        `${u.name} (${dayLabelLong(u.day)})`,
+        m.activities,
+        `${u.name} (${dayLabelLong(u.day, locale)})`,
         null,
         null,
         null,
-        "No price yet, not in the total",
+        m.noPrice,
       ]),
       [],
-      total("Subtotal", b.subtotal),
-      total(`Buffer (${Number(t.buffer_pct)}%)`, b.buffer),
-      total(`Total for ${b.travelers}`, b.total, true),
-      total("Each", b.perPerson, true),
+      total(m.subtotal, b.subtotal),
+      total(m.buffer(Number(t.buffer_pct)), b.buffer),
+      total(m.totalFor(b.travelers), b.total, true),
+      total(m.each, b.perPerson, true),
       [],
-      [null, "USD to EUR", Number(t.usd_to_eur)],
-      [null, "GBP to EUR", Number(t.gbp_to_eur)],
-      [
-        null,
-        "Meals $ per person per day",
-        { money: Number(t.food_usd_per_person_day), currency: "USD" },
-      ],
-      [null, "Rates are assumptions; check them before booking."],
+      [null, m.usdToEur, Number(t.usd_to_eur)],
+      [null, m.gbpToEur, Number(t.gbp_to_eur)],
+      [null, m.meals, { money: Number(t.food_usd_per_person_day), currency: "USD" }],
+      [null, m.ratesNote],
     ],
   };
 }
 
-export function travelSheet(t: TripRow, flights: FlightRow[]): Sheet {
+export function travelSheet(t: TripRow, flights: FlightRow[], locale: Locale = "en"): Sheet {
+  const x = texts(locale);
+  const m = x.s;
   const rows: Row[] = flights.map((f) => [
-    legLabel(f.leg),
-    dayLabelLong(f.flight_date),
+    x.leg(f.leg),
+    dayLabelLong(f.flight_date, locale),
     f.airline,
     f.flight_number,
     `${f.from_code}${f.from_name ? ` ${f.from_name}` : ""}`,
     hhmm(f.depart_time),
     `${f.to_code}${f.to_name ? ` ${f.to_name}` : ""}`,
-    hhmm(f.arrive_time) + (f.arrive_day_offset ? ` (+${f.arrive_day_offset} day)` : ""),
-    f.stops ?? "Direct",
+    hhmm(f.arrive_time) + (f.arrive_day_offset ? m.plusDay(f.arrive_day_offset) : ""),
+    f.stops ?? m.direct,
     f.booking_ref,
     f.note,
   ]);
-  if (!flights.length) rows.push(["No flights yet"]);
-  if (t.flights) rows.push([], [{ bold: "Flight notes" }, t.flights]);
+  if (!flights.length) rows.push([m.noFlights]);
+  if (t.flights) rows.push([], [{ bold: m.flightNotes }, t.flights]);
   rows.push(
     [],
-    [{ bold: "Hotel" }, t.hotel_name ?? "Not set"],
-    ["Address", t.hotel_address],
-    ["Check-in", t.hotel_check_in],
-    ["Check-out", t.hotel_check_out],
-    ["Notes", t.hotel_notes],
+    [{ bold: m.hotel }, t.hotel_name ?? m.notSet],
+    [m.address, t.hotel_address],
+    [m.checkIn, t.hotel_check_in],
+    [m.checkOut, t.hotel_check_out],
+    [m.notes, t.hotel_notes],
   );
   if (t.hotel_name || t.hotel_address)
-    rows.push(["Google Maps", { link: hotelMapsUrl(t), text: "Open the hotel" }]);
+    rows.push([m.googleMaps, { link: hotelMapsUrl(t), text: m.openHotel }]);
   return {
-    name: "Flights and hotel",
+    name: m.travel,
     columns: [
-      { header: "Flight", width: 16 },
-      { header: "Date", width: 14 },
-      { header: "Airline", width: 18 },
-      { header: "Number", width: 10 },
-      { header: "From", width: 18 },
-      { header: "Departs", width: 9 },
-      { header: "To", width: 18 },
-      { header: "Arrives", width: 14 },
-      { header: "Stops", width: 16 },
-      { header: "Booking", width: 10 },
-      { header: "Note", width: 30 },
+      { header: m.flight, width: 18 },
+      { header: m.date, width: 14 },
+      { header: m.airline, width: 18 },
+      { header: m.number, width: 10 },
+      { header: m.from, width: 18 },
+      { header: m.departs, width: 9 },
+      { header: m.to, width: 18 },
+      { header: m.arrives, width: 14 },
+      { header: m.stops, width: 16 },
+      { header: m.booking, width: 10 },
+      { header: m.note, width: 30 },
     ],
     rows,
   };
 }
 
-export function tripSheets(d: SheetTrip, budget: Budget): Sheet[] {
-  return [itinerarySheet(d), budgetSheet(d.trip, budget), travelSheet(d.trip, d.flights)];
+export function tripSheets(d: SheetTrip, budget: Budget, locale: Locale = "en"): Sheet[] {
+  return [
+    itinerarySheet(d, locale),
+    budgetSheet(d.trip, budget, locale),
+    travelSheet(d.trip, d.flights, locale),
+  ];
 }
 
 /** "New York, Feb 2027" -> "trip-new-york-feb-2027.xlsx" */

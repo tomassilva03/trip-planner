@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { deleteFlight, saveFlight, type FlightFields } from "@/app/trips/[id]/travel-actions";
 import { hhmm, LEGS, sortFlights, type FlightRow, type Leg } from "@/lib/travel";
 import type { TripState } from "./use-trip-state";
+import { useI18n } from "@/i18n/client";
+import { serverError } from "@/i18n/server-errors";
 
 type Draft = Omit<FlightFields, "tripId" | "id" | "arrive_day_offset"> & {
   arrive_day_offset: string;
@@ -54,6 +56,8 @@ export function FlightForm({
   onClose: () => void;
 }) {
   const { data, setData, say } = state;
+  const { locale, t: msg } = useI18n();
+  const tf = msg.flight;
   const existing = flightId ? (data.flights.find((f) => f.id === flightId) ?? null) : null;
   const ref = useRef<HTMLDialogElement>(null);
   const [d, setD] = useState<Draft>(() =>
@@ -91,7 +95,8 @@ export function FlightForm({
     setBusy(true);
     const res = await saveFlight(fields).catch(() => null);
     setBusy(false);
-    if (!res || !res.ok) return setError(res?.error ?? "Could not save. Check the connection.");
+    if (!res || !res.ok)
+      return setError(res?.error ? serverError(res.error, locale) : tf.couldNotSave);
     const cur = state.get();
     const row: FlightRow = {
       id: res.id,
@@ -114,7 +119,7 @@ export function FlightForm({
     };
     const flights = sortFlights([...cur.flights.filter((f) => f.id !== res.id), row]);
     setData({ ...cur, flights });
-    say(existing ? "Flight saved." : "Flight added.", "info");
+    say(existing ? tf.saved : tf.added, "info");
     close();
   };
 
@@ -123,10 +128,11 @@ export function FlightForm({
     setBusy(true);
     const res = await deleteFlight({ tripId: data.trip.id, id: existing.id }).catch(() => null);
     setBusy(false);
-    if (!res || !res.ok) return setError(res && !res.ok ? res.error : "Could not delete.");
+    if (!res || !res.ok)
+      return setError(res && !res.ok ? serverError(res.error, locale) : tf.couldNotDelete);
     const cur = state.get();
     setData({ ...cur, flights: cur.flights.filter((f) => f.id !== existing.id) });
-    say("Flight deleted.", "info");
+    say(tf.deleted, "info");
     close();
   };
 
@@ -160,16 +166,16 @@ export function FlightForm({
       {confirmDelete && existing ? (
         <div className="flex flex-col gap-4 p-6" role="alertdialog" aria-labelledby="flight-del">
           <h2 id="flight-del" className="font-display text-2xl">
-            Delete the flight {existing.from_code} to {existing.to_code}?
+            {tf.deleteQ(existing.from_code, existing.to_code)}
           </h2>
-          <p className="text-ink-2">This cannot be undone.</p>
+          <p className="text-ink-2">{tf.cannotUndo}</p>
           {error && <p className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" autoFocus onClick={() => setConfirmDelete(false)} className="btn">
-              Keep it
+              {tf.keepIt}
             </button>
             <button type="button" onClick={remove} disabled={busy} className="btn btn-danger">
-              {busy ? "Deleting…" : "Delete flight"}
+              {busy ? tf.deleting : tf.deleteFlight}
             </button>
           </div>
         </div>
@@ -177,12 +183,12 @@ export function FlightForm({
         <form onSubmit={save} className="flex flex-col gap-4 p-6" noValidate>
           <div className="flex items-center justify-between gap-3">
             <h2 id="flight-form-title" className="font-display text-2xl">
-              {existing ? "Edit flight" : "Add a flight"}
+              {existing ? tf.editFlight : tf.addAFlight}
             </h2>
             <button
               type="button"
               onClick={close}
-              aria-label="Close"
+              aria-label={tf.close}
               className="btn btn-ghost w-11 px-0 text-lg"
             >
               ✕
@@ -191,7 +197,7 @@ export function FlightForm({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="field-label">
-              Which flight
+              {tf.whichFlight}
               <select
                 className="field"
                 value={d.leg}
@@ -199,56 +205,59 @@ export function FlightForm({
               >
                 {LEGS.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.label}
+                    {msg.trip.leg[l.id]}
                   </option>
                 ))}
               </select>
             </label>
-            {text("flight_date", "Date", { type: "date", required: true })}
-            {text("airline", "Airline", { maxLength: 60, placeholder: "e.g. TAP Air Portugal" })}
-            {text("flight_number", "Flight number", { maxLength: 12, placeholder: "e.g. TP 203" })}
+            {text("flight_date", tf.date, { type: "date", required: true })}
+            {text("airline", tf.airline, { maxLength: 60, placeholder: tf.airlinePlaceholder })}
+            {text("flight_number", tf.flightNumber, {
+              maxLength: 12,
+              placeholder: tf.flightNumberPlaceholder,
+            })}
           </div>
 
           <fieldset className="grid gap-3 sm:grid-cols-[110px_minmax(0,1fr)_120px]">
-            <legend className="mb-2 text-sm font-medium">From</legend>
-            {text("from_code", "Airport code", {
+            <legend className="mb-2 text-sm font-medium">{tf.from}</legend>
+            {text("from_code", tf.airportCode, {
               maxLength: 3,
               autoCapitalize: "characters",
               placeholder: "OPO",
               required: true,
             })}
-            {text("from_name", "City or airport", { maxLength: 80, placeholder: "Porto" })}
-            {text("depart_time", "Departs", { type: "time", required: true })}
+            {text("from_name", tf.cityOrAirport, { maxLength: 80, placeholder: "Porto" })}
+            {text("depart_time", tf.departs, { type: "time", required: true })}
           </fieldset>
 
           <fieldset className="grid gap-3 sm:grid-cols-[110px_minmax(0,1fr)_120px]">
-            <legend className="mb-2 text-sm font-medium">To</legend>
-            {text("to_code", "Airport code", {
+            <legend className="mb-2 text-sm font-medium">{tf.to}</legend>
+            {text("to_code", tf.airportCode, {
               maxLength: 3,
               autoCapitalize: "characters",
               placeholder: "EWR",
               required: true,
             })}
-            {text("to_name", "City or airport", { maxLength: 80, placeholder: "Newark" })}
-            {text("arrive_time", "Arrives", { type: "time", required: true })}
+            {text("to_name", tf.cityOrAirport, { maxLength: 80, placeholder: "Newark" })}
+            {text("arrive_time", tf.arrives, { type: "time", required: true })}
           </fieldset>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="field-label">
-              Arrives on
+              {tf.arrivesOn}
               <select
                 className="field"
                 value={d.arrive_day_offset}
                 onChange={(e) => set("arrive_day_offset", e.target.value)}
               >
-                <option value="0">The same day</option>
-                <option value="1">The next day</option>
-                <option value="2">Two days later</option>
+                <option value="0">{tf.sameDay}</option>
+                <option value="1">{tf.nextDay}</option>
+                <option value="2">{tf.twoDaysLater}</option>
               </select>
             </label>
-            {text("stops", "Stops", { maxLength: 120, placeholder: "Empty if direct" })}
-            {text("booking_ref", "Booking reference", { maxLength: 20 })}
-            {text("note", "Note", { maxLength: 500, placeholder: "e.g. Seats 23A and 23B" })}
+            {text("stops", tf.stops, { maxLength: 120, placeholder: tf.stopsPlaceholder })}
+            {text("booking_ref", tf.bookingRef, { maxLength: 20 })}
+            {text("note", tf.note, { maxLength: 500, placeholder: tf.notePlaceholder })}
           </div>
 
           {error && (
@@ -263,17 +272,17 @@ export function FlightForm({
                 onClick={() => setConfirmDelete(true)}
                 className="btn btn-ghost text-bad"
               >
-                Delete flight
+                {tf.deleteFlight}
               </button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <button type="button" onClick={close} className="btn">
-                Cancel
+                {tf.cancel}
               </button>
               <button type="submit" disabled={busy} className="btn btn-primary">
-                {busy ? "Saving…" : existing ? "Save flight" : "Add flight"}
+                {busy ? tf.saving : existing ? tf.saveFlight : tf.addFlight}
               </button>
             </div>
           </div>

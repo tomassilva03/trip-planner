@@ -19,13 +19,16 @@ import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useMemo, useState } from "react";
 import type { Route } from "@/app/api/routes/route";
 import { kmText, usd } from "@/lib/format";
-import { dayLegs, dayWarnings, googleDayUrl, hotelPoint, isMapped, type Leg } from "@/lib/geo";
+import { dayClashes, dayLegs, googleDayUrl, hotelPoint, isMapped, type Leg } from "@/lib/geo";
 import { dayLabel, dayLabelLong, effectivePrice, type Place } from "@/lib/trip";
 import { airportOf } from "@/lib/airports";
 import { dayTransfers } from "@/lib/travel";
 import { DayMap, type MapStop, type MapTransfer } from "./day-map";
 import { TransferCard } from "./transfer-card";
 import { DownloadSheet } from "./download-sheet";
+import { useI18n } from "@/i18n/client";
+import type { Messages } from "@/i18n/messages";
+import type { Locale } from "@/i18n/locale";
 import { SaveMapButton } from "./save-map-button";
 import type { TripState } from "./use-trip-state";
 
@@ -60,17 +63,24 @@ function useRoutes(legs: Leg[]) {
   return routes;
 }
 
-function stopSub(p: Place, leg: Leg | undefined, route: Route | null | undefined) {
+function stopSub(
+  p: Place,
+  leg: Leg | undefined,
+  route: Route | null | undefined,
+  d: Messages["days"],
+  locale: Locale,
+) {
+  const km = (n: number) => kmText(n, locale);
   let sub: string;
-  if (p.off_map) sub = "Off the map: too far to draw";
-  else if (p.lat === null || p.lng === null) sub = "No fixed location yet";
-  else if (!leg) sub = "Start";
-  else if (leg.long) sub = `${kmText(leg.km)} from the previous stop, subway likely`;
+  if (p.off_map) sub = d.offMap;
+  else if (p.lat === null || p.lng === null) sub = d.noLocationYet;
+  else if (!leg) sub = d.start;
+  else if (leg.long) sub = d.longLeg(km(leg.km));
   else if (route)
-    sub = `${kmText(route.distance_m / 1000)} walk, about ${Math.max(1, Math.round(route.duration_s / 60))} min`;
-  else sub = `${kmText(leg.km)} from the previous stop`;
+    sub = d.walk(km(route.distance_m / 1000), Math.max(1, Math.round(route.duration_s / 60)));
+  else sub = d.fromPrevious(km(leg.km));
   const c = effectivePrice(p);
-  return `${sub} · ${c === null ? "price not checked" : c === 0 ? "free" : usd(c) + " pp"}`;
+  return `${sub} · ${c === null ? d.priceNotChecked : c === 0 ? d.free : d.pp(usd(c, locale))}`;
 }
 
 type LineKind = "walk" | "long" | "none";
@@ -133,6 +143,8 @@ function SortableStop({
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t: msg } = useI18n();
+  const td = msg.days;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: place.id,
   });
@@ -154,7 +166,7 @@ function SortableStop({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Drag ${place.name} to reorder`}
+          aria-label={td.drag(place.name)}
           className="relative flex h-11 w-10 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
         >
           {badge ? (
@@ -176,7 +188,7 @@ function SortableStop({
           className={btn}
           disabled={index === 0}
           onClick={() => onMove(index, index - 1)}
-          aria-label={`Move ${place.name} earlier`}
+          aria-label={td.earlier(place.name)}
         >
           <Icon d={ICONS.up} />
         </button>
@@ -185,7 +197,7 @@ function SortableStop({
           className={btn}
           disabled={index === count - 1}
           onClick={() => onMove(index, index + 1)}
-          aria-label={`Move ${place.name} later`}
+          aria-label={td.later(place.name)}
         >
           <Icon d={ICONS.down} />
         </button>
@@ -193,7 +205,7 @@ function SortableStop({
           type="button"
           className={btn}
           onClick={() => onRemove(index)}
-          aria-label={`Remove ${place.name} from the day`}
+          aria-label={td.removeFromDay(place.name)}
         >
           <Icon d={ICONS.remove} />
         </button>
@@ -204,6 +216,8 @@ function SortableStop({
 
 export function DaysPanel({ state }: { state: TripState }) {
   const { data, actions, day, setDay } = state;
+  const { locale, t: msg } = useI18n();
+  const td = msg.days;
   const { trip, plan, days } = data;
   const byId = useMemo(() => new Map(data.places.map((p) => [p.id, p])), [data.places]);
   const ids = plan[day] ?? [];
@@ -243,8 +257,8 @@ export function DaysPanel({ state }: { state: TripState }) {
       ({ d }) => !(plan[d] ?? []).some((id) => byId.get(id)?.off_map || byId.get(id)?.fixed_date),
     )
     .sort((a, b) => Math.abs(a.i - di) - Math.abs(b.i - di) || b.i - a.i)
-    .map(({ d }) => dayLabelLong(d));
-  const warnings = dayWarnings(stops, freeDays);
+    .map(({ d }) => dayLabelLong(d, locale));
+  const warnings = dayClashes(stops).map((c) => td.clashText(c.event, c.trip, freeDays[0] ?? null));
   const gUrl = googleDayUrl(trip, stops, legs);
 
   // Travel days: from the airport to the hotel, and from the hotel to the airport.
@@ -253,8 +267,14 @@ export function DaysPanel({ state }: { state: TripState }) {
     () =>
       hotel
         ? [
-            ...transfers.arrive.map((f) => ({ code: f.to_code, label: `from ${f.to_code}` })),
-            ...transfers.leave.map((f) => ({ code: f.from_code, label: `to ${f.from_code}` })),
+            ...transfers.arrive.map((f) => ({
+              code: f.to_code,
+              label: msg.trip.fromAirport(f.to_code),
+            })),
+            ...transfers.leave.map((f) => ({
+              code: f.from_code,
+              label: msg.trip.toAirport(f.from_code),
+            })),
           ].flatMap((t) => {
             const a = airportOf(t.code);
             return a ? [{ ...t, airport: a.at, hotel }] : [];
@@ -299,18 +319,16 @@ export function DaysPanel({ state }: { state: TripState }) {
   };
 
   const mapLabel =
-    `Map of ${dayLabel(day)}: ` +
-    (hotel ? "hotel" : "") +
-    (mapStops.length
-      ? `${hotel ? ", then " : ""}${mapStops.map((s) => s.name).join(", then ")}`
-      : "");
+    td.mapOf(dayLabel(day, locale)) +
+    (hotel ? td.hotelWord : "") +
+    (mapStops.length ? `${hotel ? td.then : ""}${mapStops.map((s) => s.name).join(td.then)}` : "");
 
   let n = 0;
   return (
     // Phones: days, map, stops. Desktop: days and stops on the left, the map kept in view.
     <div className="grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:grid-rows-[auto_1fr] lg:items-start">
       <div className="lg:col-start-1 lg:row-start-1">
-        <div className="mb-5 grid grid-cols-4 gap-1.5" role="tablist" aria-label="Days">
+        <div className="mb-5 grid grid-cols-4 gap-1.5" role="tablist" aria-label={td.days}>
           {days.map((d) => {
             const c = plan[d]?.length ?? 0;
             const on = d === day;
@@ -327,39 +345,39 @@ export function DaysPanel({ state }: { state: TripState }) {
                     : "border-line bg-surface text-ink hover:border-[var(--border-strong)]"
                 }`}
               >
-                <span className="font-display block text-[1.0625rem]">{dayLabel(d)}</span>
-                <small className={`block text-xs ${on ? "" : "text-muted"}`}>
-                  {c} stop{c === 1 ? "" : "s"}
-                </small>
+                <span className="font-display block text-[1.0625rem]">{dayLabel(d, locale)}</span>
+                <small className={`block text-xs ${on ? "" : "text-muted"}`}>{td.stops(c)}</small>
               </button>
             );
           })}
         </div>
 
         <div className="mb-3" data-testid="day-summary">
-          <h2 className="font-display text-[2rem] leading-tight">{dayLabelLong(day)}</h2>
+          <h2 className="font-display text-[2rem] leading-tight">{dayLabelLong(day, locale)}</h2>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
             <span>
-              <b className="font-medium text-ink">{stops.length}</b> stop
-              {stops.length === 1 ? "" : "s"}
+              <b className="font-medium text-ink">{stops.length}</b>
+              {td.stopWord(stops.length)}
             </span>
             {legs.length > 0 && (
               <span>
-                About <b className="font-medium text-ink">{kmText(walkKm)}</b>{" "}
-                {allRouted ? "walking" : "in straight lines"}
-                {longKm > 0 && ` + ${kmText(longKm)} by subway`}
+                {td.about}
+                <b className="font-medium text-ink">{kmText(walkKm, locale)}</b>{" "}
+                {allRouted ? td.walking : td.straight}
+                {longKm > 0 && td.bySubway(kmText(longKm, locale))}
               </span>
             )}
             <span>
-              <b className="font-medium text-ink">{usd(cost)}</b> per person
-              {missing ? ` + ${missing} unpriced` : ""}
+              <b className="font-medium text-ink">{usd(cost, locale)}</b>
+              {td.perPerson}
+              {missing ? td.unpriced(missing) : ""}
             </span>
           </p>
         </div>
 
         {warnings.map((w) => (
           <div key={w} role="note" className="note-warn mb-3">
-            <b>Clash: </b>
+            <b>{td.clash}</b>
             {w}
           </div>
         ))}
@@ -367,18 +385,14 @@ export function DaysPanel({ state }: { state: TripState }) {
 
       <div className="mb-2 lg:sticky lg:top-[72px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <DayMap
-          hotel={hotel ? { at: hotel, name: trip.hotel_name ?? "Hotel" } : null}
+          hotel={hotel ? { at: hotel, name: trip.hotel_name ?? td.hotel } : null}
           stops={mapStops}
           legs={legs}
           routes={routes}
-          label={mapLabel + mapTransfers.map((t) => `, and the way ${t.label} airport`).join("")}
+          label={mapLabel + mapTransfers.map((t) => msg.trip.airportWay(t.label)).join("")}
           transfers={mapTransfers}
         />
-        <p className="mt-2 text-xs leading-relaxed text-ink-2">
-          Positions are approximate. Lines go from the hotel through the stops in order: solid lines
-          are walking routes, dashed lines are long legs where the subway is likely, dotted lines go
-          to and from the airport. Use two fingers (or Ctrl + scroll) to move the map.
-        </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink-2">{td.caption}</p>
 
         <SaveMapButton
           points={[
@@ -396,7 +410,7 @@ export function DaysPanel({ state }: { state: TripState }) {
         ))}
         {stops.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-axis p-6 text-center text-ink-2">
-            Nothing planned for this day yet. Add places with the day buttons on each card.
+            {td.nothingPlanned}
           </div>
         ) : (
           <DndContext
@@ -405,7 +419,7 @@ export function DaysPanel({ state }: { state: TripState }) {
             collisionDetection={closestCenter}
             onDragEnd={onDragEnd}
           >
-            <ol className="mt-4" aria-label={`Stops on ${dayLabel(day)}`}>
+            <ol className="mt-4" aria-label={td.stopsOn(dayLabel(day, locale))}>
               <li className="grid grid-cols-[40px_1fr] items-center gap-x-2.5">
                 <span className="relative flex items-center justify-center self-stretch">
                   <Segment kind={lineKind[0] ?? "none"} half="bottom" />
@@ -415,10 +429,10 @@ export function DaysPanel({ state }: { state: TripState }) {
                 </span>
                 <div className="py-2.5">
                   <div className="text-sm leading-snug font-medium">
-                    {trip.hotel_name ?? "Hotel"}
+                    {trip.hotel_name ?? td.hotel}
                   </div>
                   <div className="mt-0.5 text-xs text-ink-2">
-                    {hotel ? "Start of the day" : "No hotel location set"}
+                    {hotel ? td.startOfDay : td.noHotelLocation}
                   </div>
                 </div>
               </li>
@@ -430,7 +444,13 @@ export function DaysPanel({ state }: { state: TripState }) {
                     index={i}
                     count={stops.length}
                     badge={isMapped(p) ? String(++n) : null}
-                    sub={stopSub(p, legFor.get(p.id), routes[legFor.get(p.id)?.key ?? ""])}
+                    sub={stopSub(
+                      p,
+                      legFor.get(p.id),
+                      routes[legFor.get(p.id)?.key ?? ""],
+                      td,
+                      locale,
+                    )}
                     lineIn={lineKind[i]}
                     lineOut={lineKind[i + 1] ?? "none"}
                     onMove={(a, b) => actions.move(day, a, b)}
@@ -468,7 +488,7 @@ export function DaysPanel({ state }: { state: TripState }) {
             >
               <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
             </svg>
-            Open this day in Google Maps for real directions
+            {td.openInGoogle}
           </a>
         )}
         <div className="mt-3">
