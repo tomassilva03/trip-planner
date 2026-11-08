@@ -140,6 +140,18 @@ describe("signed in", () => {
     await db.from("checklist_items").update({ done: false }).eq("id", item!.id);
   });
 
+  it("finds a place's travellers through its trip (used to check votes)", async () => {
+    // places and trips are joined twice (trip_id and the cover), so the link is named.
+    const { data, error } = await db
+      .from("places")
+      .select("trip_id, trips!places_trip_id_fkey(travelers)")
+      .eq("trip_id", tripId)
+      .limit(1)
+      .single();
+    expect(error).toBeNull();
+    expect((data!.trips as { travelers: string[] }).travelers).toEqual(["Tomás", "Inês"]);
+  });
+
   it("refuses an airport code that is not three capital letters", async () => {
     const bad = await db.from("flights").insert({
       trip_id: tripId,

@@ -38,7 +38,11 @@ test.describe("overview and travel", () => {
     await show(page, "Travel");
     const before = page.getByTestId("checklist").filter({ hasText: "Before the trip" });
     await expect(before).toContainText("0 of 6 done");
-    await before.getByLabel("Apply for the ESTA for both of us, at least 72 hours before").check();
+    await before
+      .getByRole("checkbox", {
+        name: "Apply for the ESTA for both of us, at least 72 hours before",
+      })
+      .check();
     await expect(before).toContainText("1 of 6 done");
 
     await before.getByLabel("Add to before the trip").fill("Print the hotel booking");
@@ -50,7 +54,11 @@ test.describe("overview and travel", () => {
     const again = page.getByTestId("checklist").filter({ hasText: "Before the trip" });
     await expect(again).toContainText("1 of 7 done");
     await again.getByRole("button", { name: "Remove “Print the hotel booking”" }).click();
-    await again.getByLabel("Apply for the ESTA for both of us, at least 72 hours before").uncheck();
+    await again
+      .getByRole("checkbox", {
+        name: "Apply for the ESTA for both of us, at least 72 hours before",
+      })
+      .uncheck();
     await expect(again).toContainText("0 of 6 done");
     await saved(page);
   });

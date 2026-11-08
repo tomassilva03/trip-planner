@@ -84,7 +84,8 @@ export async function setVote(input: z.infer<typeof VoteInput>): Promise<ActionR
   const db = await session();
   const { data: place } = await db
     .from("places")
-    .select("trip_id, trips(travelers)")
+    // Two links join places and trips (trip_id, and the trip's cover): name the one meant.
+    .select("trip_id, trips!places_trip_id_fkey(travelers)")
     .eq("id", placeId)
     .maybeSingle();
   const travelers = (place?.trips as { travelers: string[] } | null)?.travelers ?? [];
