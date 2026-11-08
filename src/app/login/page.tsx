@@ -14,7 +14,7 @@ export default async function LoginPage({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center px-5 py-10">
       <div className="panel px-6 pt-7 pb-6 sm:px-8">
-        <RouteMark className="mb-5 h-6 w-[72px]" />
+        <RouteMark className="mb-6 h-8 w-24" />
         <h1 className="font-display mb-6 text-[2rem] leading-none font-semibold">Trip planner</h1>
         <LoginForm next={safeNext(next)} />
       </div>

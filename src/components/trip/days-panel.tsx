@@ -69,12 +69,53 @@ function stopSub(p: Place, leg: Leg | undefined, route: Route | null | undefined
   return `${sub} · ${c === null ? "price not checked" : c === 0 ? "free" : usd(c) + " pp"}`;
 }
 
+type LineKind = "walk" | "long" | "none";
+
+/** Half of the route line beside a stop: solid for walking, dashed where the subway is likely. */
+function Segment({ kind, half }: { kind: LineKind; half: "top" | "bottom" }) {
+  if (kind === "none") return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute left-1/2 -translate-x-1/2 ${half === "top" ? "top-0 bottom-1/2" : "top-1/2 bottom-0"} ${
+        kind === "long" ? "w-0 border-l-[3px] border-dashed border-accent" : "w-[3px] bg-accent"
+      }`}
+    />
+  );
+}
+
+const ICONS = {
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
+  remove: "M7 7l10 10M17 7L7 17",
+};
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
 function SortableStop({
   place,
   index,
   count,
   badge,
   sub,
+  lineIn,
+  lineOut,
   onMove,
   onRemove,
 }: {
@@ -83,6 +124,8 @@ function SortableStop({
   count: number;
   badge: string | null;
   sub: string;
+  lineIn: LineKind;
+  lineOut: LineKind;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
 }) {
@@ -90,36 +133,38 @@ function SortableStop({
     id: place.id,
   });
   const btn =
-    "flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 hover:bg-grid disabled:opacity-30 disabled:hover:bg-transparent";
+    "flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 hover:bg-grid hover:text-ink disabled:opacity-25 disabled:hover:bg-transparent";
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`grid grid-cols-[28px_1fr_auto] items-center gap-2 border-b border-grid py-2 ${
-        isDragging ? "relative z-10 rounded-lg bg-surface shadow-lg" : ""
+      className={`grid grid-cols-[40px_1fr_auto] items-center gap-x-2.5 ${
+        isDragging ? "relative z-10 rounded-xl bg-surface shadow-lg ring-1 ring-line" : ""
       }`}
       data-testid="stop"
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label={`Drag ${place.name} to reorder`}
-        className="flex h-10 w-7 cursor-grab touch-none items-center justify-center"
-      >
-        {badge ? (
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-on-accent">
-            {badge}
-          </span>
-        ) : (
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-grid text-xs text-ink-2">
-            ·
-          </span>
-        )}
-      </button>
-      <div className="min-w-0">
-        <div className="text-sm">{place.name}</div>
-        <div className="text-xs text-muted">{sub}</div>
+      <span className="relative flex items-center justify-center self-stretch">
+        {!isDragging && <Segment kind={lineIn} half="top" />}
+        {!isDragging && <Segment kind={lineOut} half="bottom" />}
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag ${place.name} to reorder`}
+          className="relative flex h-11 w-10 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+        >
+          {badge ? (
+            <span className="font-display flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-surface bg-accent text-sm font-bold text-on-accent shadow-sm">
+              {badge}
+            </span>
+          ) : (
+            <span className="h-4 w-4 rounded-full border-2 border-axis bg-surface" />
+          )}
+        </button>
+      </span>
+      <div className="min-w-0 py-2.5">
+        <div className="text-sm leading-snug font-semibold">{place.name}</div>
+        <div className="mt-0.5 text-xs leading-snug text-ink-2">{sub}</div>
       </div>
       <div className="flex">
         <button
@@ -129,7 +174,7 @@ function SortableStop({
           onClick={() => onMove(index, index - 1)}
           aria-label={`Move ${place.name} earlier`}
         >
-          ↑
+          <Icon d={ICONS.up} />
         </button>
         <button
           type="button"
@@ -138,7 +183,7 @@ function SortableStop({
           onClick={() => onMove(index, index + 1)}
           aria-label={`Move ${place.name} later`}
         >
-          ↓
+          <Icon d={ICONS.down} />
         </button>
         <button
           type="button"
@@ -146,7 +191,7 @@ function SortableStop({
           onClick={() => onRemove(index)}
           aria-label={`Remove ${place.name} from the day`}
         >
-          ✕
+          <Icon d={ICONS.remove} />
         </button>
       </div>
     </li>
@@ -208,6 +253,20 @@ export function DaysPanel({ state }: { state: TripState }) {
     });
   }
 
+  // Route line beside each stop: an off-map stop sits on the leg that passes it.
+  const lineKind: LineKind[] = new Array(stops.length).fill("none");
+  {
+    let next: LineKind = "none";
+    for (let i = stops.length - 1; i >= 0; i--) {
+      const p = stops[i];
+      if (isMapped(p)) {
+        const leg = legFor.get(p.id);
+        lineKind[i] = leg ? (leg.long ? "long" : "walk") : "none";
+        next = lineKind[i];
+      } else lineKind[i] = next;
+    }
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
@@ -228,7 +287,7 @@ export function DaysPanel({ state }: { state: TripState }) {
   let n = 0;
   return (
     <div>
-      <div className="mb-3 grid grid-cols-4 gap-1.5" role="tablist" aria-label="Days">
+      <div className="mb-4 grid grid-cols-4 gap-1.5" role="tablist" aria-label="Days">
         {days.map((d) => {
           const c = plan[d]?.length ?? 0;
           const on = d === day;
@@ -239,14 +298,16 @@ export function DaysPanel({ state }: { state: TripState }) {
               role="tab"
               aria-selected={on}
               onClick={() => setDay(d)}
-              className={`rounded-lg border px-1 py-1.5 text-center text-sm leading-tight ${
+              className={`rounded-xl border px-1 pt-1.5 pb-1 text-center leading-tight transition-colors ${
                 on
-                  ? "border-transparent bg-accent text-on-accent"
-                  : "border-line bg-surface text-ink-2 hover:bg-grid"
+                  ? "border-transparent bg-accent text-on-accent shadow-card"
+                  : "border-line bg-surface text-ink hover:border-accent"
               }`}
             >
-              {dayLabel(d)}
-              <small className={`block text-[11px] ${on ? "" : "text-muted"}`}>
+              <span className="font-display block text-[1.0625rem] font-semibold">
+                {dayLabel(d)}
+              </span>
+              <small className={`block text-xs ${on ? "" : "text-ink-2"}`}>
                 {c} stop{c === 1 ? "" : "s"}
               </small>
             </button>
@@ -254,35 +315,31 @@ export function DaysPanel({ state }: { state: TripState }) {
         })}
       </div>
 
-      <div
-        className="mb-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2"
-        data-testid="day-summary"
-      >
-        <span>
-          <b className="text-ink">{dayLabelLong(day)}</b>
-        </span>
-        <span>
-          <b className="text-ink">{stops.length}</b> stop{stops.length === 1 ? "" : "s"}
-        </span>
-        {legs.length > 0 && (
+      <div className="mb-3" data-testid="day-summary">
+        <h2 className="font-display text-[1.5rem] leading-tight font-semibold">
+          {dayLabelLong(day)}
+        </h2>
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
           <span>
-            About <b className="text-ink">{kmText(walkKm)}</b>{" "}
-            {allRouted ? "walking" : "in straight lines"}
-            {longKm > 0 && ` + ${kmText(longKm)} by subway`}
+            <b className="font-semibold text-ink">{stops.length}</b> stop
+            {stops.length === 1 ? "" : "s"}
           </span>
-        )}
-        <span>
-          <b className="text-ink">{usd(cost)}</b> per person
-          {missing ? ` + ${missing} unpriced` : ""}
-        </span>
+          {legs.length > 0 && (
+            <span>
+              About <b className="font-semibold text-ink">{kmText(walkKm)}</b>{" "}
+              {allRouted ? "walking" : "in straight lines"}
+              {longKm > 0 && ` + ${kmText(longKm)} by subway`}
+            </span>
+          )}
+          <span>
+            <b className="font-semibold text-ink">{usd(cost)}</b> per person
+            {missing ? ` + ${missing} unpriced` : ""}
+          </span>
+        </p>
       </div>
 
       {warnings.map((w) => (
-        <div
-          key={w}
-          role="note"
-          className="mb-2.5 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-ink"
-        >
+        <div key={w} role="note" className="note-warn mb-3">
           <b>Clash: </b>
           {w}
         </div>
@@ -295,7 +352,7 @@ export function DaysPanel({ state }: { state: TripState }) {
         routes={routes}
         label={mapLabel}
       />
-      <p className="mt-1.5 text-xs text-muted">
+      <p className="mt-2 text-xs leading-relaxed text-ink-2">
         Positions are approximate. Lines go from the hotel through the stops in order: solid lines
         are walking routes, dashed lines are long legs where the subway is likely. Use two fingers
         (or Ctrl + scroll) to move the map.
@@ -309,7 +366,7 @@ export function DaysPanel({ state }: { state: TripState }) {
       />
 
       {stops.length === 0 ? (
-        <div className="mt-3 rounded-xl border border-dashed border-axis p-5 text-center text-ink-2">
+        <div className="mt-4 rounded-2xl border border-dashed border-axis p-6 text-center text-ink-2">
           Nothing planned for this day yet. Add places with the day buttons on each card.
         </div>
       ) : (
@@ -319,14 +376,19 @@ export function DaysPanel({ state }: { state: TripState }) {
           collisionDetection={closestCenter}
           onDragEnd={onDragEnd}
         >
-          <ol className="mt-3" aria-label={`Stops on ${dayLabel(day)}`}>
-            <li className="grid grid-cols-[28px_1fr] items-center gap-2 border-b border-grid py-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[11px] font-bold text-page">
-                H
+          <ol className="mt-4" aria-label={`Stops on ${dayLabel(day)}`}>
+            <li className="grid grid-cols-[40px_1fr] items-center gap-x-2.5">
+              <span className="relative flex items-center justify-center self-stretch">
+                <Segment kind={lineKind[0] ?? "none"} half="bottom" />
+                <span className="font-display relative flex h-7 w-7 items-center justify-center rounded-lg border-[3px] border-surface bg-ink text-sm font-bold text-page shadow-sm">
+                  H
+                </span>
               </span>
-              <div>
-                <div className="text-sm">{trip.hotel_name ?? "Hotel"}</div>
-                <div className="text-xs text-muted">
+              <div className="py-2.5">
+                <div className="text-sm leading-snug font-semibold">
+                  {trip.hotel_name ?? "Hotel"}
+                </div>
+                <div className="mt-0.5 text-xs text-ink-2">
                   {hotel ? "Start of the day" : "No hotel location set"}
                 </div>
               </div>
@@ -340,6 +402,8 @@ export function DaysPanel({ state }: { state: TripState }) {
                   count={stops.length}
                   badge={isMapped(p) ? String(++n) : null}
                   sub={stopSub(p, legFor.get(p.id), routes[legFor.get(p.id)?.key ?? ""])}
+                  lineIn={lineKind[i]}
+                  lineOut={lineKind[i + 1] ?? "none"}
                   onMove={(a, b) => actions.move(day, a, b)}
                   onRemove={(k) => actions.remove(day, k)}
                 />
@@ -351,11 +415,25 @@ export function DaysPanel({ state }: { state: TripState }) {
 
       {gUrl && (
         <a
-          className="mt-3 inline-block text-sm text-accent underline-offset-2 hover:underline"
+          className="btn mt-4 h-auto min-h-11 w-full py-2 text-center whitespace-normal"
           href={gUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
+          <svg
+            viewBox="0 0 24 24"
+            width={18}
+            height={18}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="text-accent"
+          >
+            <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+          </svg>
           Open this day in Google Maps for real directions
         </a>
       )}

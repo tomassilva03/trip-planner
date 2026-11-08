@@ -9,7 +9,7 @@ export function NumberField({
   max,
   step = "any",
   onCommit,
-  className = "w-24",
+  className = "w-full",
 }: {
   label: string;
   value: number;
@@ -29,7 +29,7 @@ export function NumberField({
     }
   };
   return (
-    <label className="flex flex-col gap-1 text-xs text-ink-2">
+    <label className="field-label text-[0.8125rem] leading-tight">
       {label}
       <input
         type="number"
@@ -44,7 +44,7 @@ export function NumberField({
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           if (e.key === "Escape") setDraft(null);
         }}
-        className={`h-10 rounded-md border border-line bg-surface px-2 text-base text-ink ${className}`}
+        className={`field mt-auto h-10 px-2.5 text-base tabular-nums ${className}`}
       />
     </label>
   );

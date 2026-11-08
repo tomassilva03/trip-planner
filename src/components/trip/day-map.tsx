@@ -200,12 +200,12 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
   }, [ready, fitKey]);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-grid">
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-grid">
       <div
         ref={box}
         role="region"
         aria-label={label}
-        className="h-[320px] w-full lg:h-[360px]"
+        className="h-[340px] w-full lg:h-[380px]"
         data-testid="day-map"
         data-ready={ready ? "true" : "false"}
       />
@@ -217,7 +217,7 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
       <button
         type="button"
         onClick={fit}
-        className="absolute top-2 left-2 h-9 rounded-lg border border-line bg-surface px-3 text-sm shadow"
+        className="btn absolute top-2.5 left-2.5 h-9 px-3 text-sm shadow-card"
       >
         Fit the day
       </button>

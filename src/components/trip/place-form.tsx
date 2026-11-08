@@ -159,7 +159,7 @@ export function PlaceForm({
         close();
       }}
       aria-labelledby="place-form-title"
-      className="m-auto max-h-[92dvh] w-[min(560px,calc(100%-24px))] overflow-auto rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/50"
+      className="m-auto max-h-[92dvh] w-[min(560px,calc(100%-24px))] overflow-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-[2px]"
     >
       {confirmDelete && existing ? (
         <div className="flex flex-col gap-4 p-5" role="alertdialog" aria-labelledby="del-title">

@@ -15,11 +15,13 @@ import {
 } from "@/lib/trip";
 
 const VOTE_STYLE = [
-  "border-line bg-surface text-ink-2",
-  "border-good bg-[color-mix(in_srgb,var(--good)_18%,var(--surface))] text-ink",
-  "border-warn bg-[color-mix(in_srgb,var(--warn)_18%,var(--surface))] text-ink",
-  "border-bad bg-[color-mix(in_srgb,var(--bad)_16%,var(--surface))] text-ink",
+  "border-line bg-surface text-ink-2 hover:border-axis",
+  "border-good bg-[color-mix(in_srgb,var(--good)_14%,var(--surface))] text-ink",
+  "border-warn bg-[color-mix(in_srgb,var(--warn)_14%,var(--surface))] text-ink",
+  "border-bad bg-[color-mix(in_srgb,var(--bad)_12%,var(--surface))] text-ink",
 ];
+/** A shape per vote, so the answer never rests on colour alone. */
+const VOTE_MARK = ["", "✓", "?", "✕"];
 
 type Props = {
   place: Place;
@@ -54,7 +56,7 @@ function PriceInput({
     if (Number.isFinite(v) && v >= 0 && v <= 100_000) onPrice(place.id, Math.round(v * 100) / 100);
   };
   return (
-    <label className="inline-flex items-center gap-1 text-sm text-ink-2">
+    <label className="inline-flex items-center gap-1.5 text-sm text-ink-2">
       Your price $
       <input
         type="number"
@@ -71,7 +73,7 @@ function PriceInput({
           if (e.key === "Escape") setDraft(null);
         }}
         aria-label={`Price per person in dollars for ${place.name}`}
-        className="h-9 w-20 rounded-md border border-line bg-surface px-2 text-sm text-ink"
+        className="field h-9 w-[4.5rem] px-2 text-right text-sm num"
       />
     </label>
   );
@@ -92,73 +94,106 @@ function PlaceCardInner({
   const price = effectivePrice(place);
   const allYes = travelers.length > 0 && travelers.every((t) => votes?.[t] === 1);
   const noLocation = place.lat === null || place.lng === null;
+  const notes = [
+    noLocation && "no fixed location",
+    place.off_map && "not on the map",
+    place.fixed_date && `only on ${dayLabelLong(place.fixed_date)}`,
+  ].filter(Boolean) as string[];
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-xl border bg-surface ${
-        plannedDay ? "border-accent shadow-[inset_0_0_0_1px_var(--accent)]" : "border-line"
+      className={`flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-card ${
+        plannedDay ? "border-accent ring-1 ring-accent" : "border-line"
       }`}
       style={{ ["--c" as string]: categoryColor(place.category) }}
       data-testid="place-card"
       aria-label={place.name}
     >
-      <div
-        className="relative flex h-32 items-center justify-center text-[color-mix(in_srgb,var(--c)_85%,var(--text))]"
-        style={{
-          background:
-            "linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,var(--surface)),color-mix(in srgb,var(--c) 8%,var(--surface)))",
-        }}
-      >
-        {place.photo_url ? (
-          // Signed Supabase Storage URL: plain img, sized and lazy.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={place.photo_url}
-            alt=""
-            width={800}
-            height={533}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <CategoryIcon category={place.category} size={44} />
-        )}
-        {plannedDay && (
-          <span className="absolute top-2 left-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
-            {dayLabel(plannedDay)}
+      <figure className="m-0">
+        <div
+          className="relative flex aspect-[16/9] items-center justify-center text-[color-mix(in_srgb,var(--c)_80%,var(--text))]"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--c) 26%,var(--surface)),color-mix(in srgb,var(--c) 10%,var(--surface)) 70%)",
+          }}
+        >
+          {place.photo_url ? (
+            // Signed Supabase Storage URL: plain img, sized and lazy.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={place.photo_url}
+              alt=""
+              width={800}
+              height={450}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <CategoryIcon category={place.category} size={52} />
+          )}
+          {plannedDay && (
+            <span className="font-display absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-accent py-0.5 pr-2.5 pl-1.5 text-sm font-semibold text-on-accent shadow">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full border-2 border-current"
+              />
+              {dayLabel(plannedDay)}
+            </span>
+          )}
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-xs font-medium text-ink shadow">
+            <span className="text-[var(--c)]">
+              <CategoryIcon category={place.category} size={13} />
+            </span>
+            {place.category}
           </span>
-        )}
-        <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink-2">
-          <CategoryIcon category={place.category} size={12} />
-          {place.category}
-        </span>
+        </div>
         {place.photo_url && place.photo_credit && (
-          <span className="absolute right-0 bottom-0 max-w-full truncate rounded-tl bg-black/55 px-1.5 py-0.5 text-[10px] text-white">
+          <figcaption className="truncate border-b border-grid px-3.5 py-1 text-[0.6875rem] text-muted">
             {place.photo_source_url ? (
-              <a href={place.photo_source_url} target="_blank" rel="noopener noreferrer">
+              <a
+                href={place.photo_source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-ink hover:underline"
+              >
                 Photo: {place.photo_credit}
                 {place.photo_license ? `, ${place.photo_license}` : ""}
               </a>
             ) : (
               <>Photo: {place.photo_credit}</>
             )}
-          </span>
+          </figcaption>
         )}
-      </div>
+      </figure>
 
-      <div className="flex flex-1 flex-col gap-2.5 p-3">
-        <h3 className="text-[15px] leading-snug font-semibold">{place.name}</h3>
-        <p className="text-sm text-ink-2">
-          {priceText(price)}
-          {noLocation && " · no fixed location"}
-          {place.off_map && " · not on the map"}
-          {place.fixed_date && ` · only on ${dayLabelLong(place.fixed_date)}`}
-        </p>
-        {place.description && <p className="text-sm text-ink-2">{place.description}</p>}
-        {place.cost_note && <p className="text-xs text-muted">{place.cost_note}</p>}
+      <div className="flex flex-1 flex-col gap-3 p-3.5 pt-3">
+        <div>
+          <h3 className="font-display text-[1.3125rem] leading-tight font-semibold">
+            {place.name}
+          </h3>
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+            <span className={price === null ? "text-ink-2 italic" : "font-semibold text-ink"}>
+              {priceText(price)}
+            </span>
+            {notes.map((n) => (
+              <span
+                key={n}
+                className="rounded-md border border-line bg-raised px-1.5 text-xs leading-5 text-ink-2"
+              >
+                {n}
+              </span>
+            ))}
+          </p>
+        </div>
+        {place.description && (
+          <p className="text-sm leading-relaxed text-ink-2">{place.description}</p>
+        )}
+        {place.cost_note && (
+          <p className="border-l-2 border-axis pl-2 text-xs text-muted">{place.cost_note}</p>
+        )}
 
         <div
-          className="flex flex-wrap gap-1.5"
+          className="flex flex-wrap gap-1"
           role="group"
           aria-label={`Plan day for ${place.name}`}
         >
@@ -173,10 +208,10 @@ function PlaceCardInner({
                 disabled={!allowed}
                 aria-label={`${on ? "Remove from" : "Add to"} ${dayLabel(d)}`}
                 onClick={() => onAssign(place.id, d)}
-                className={`min-h-9 rounded-md border px-2 text-xs disabled:cursor-not-allowed disabled:opacity-35 ${
+                className={`font-display min-h-9 min-w-[3.25rem] rounded-lg border px-2 text-sm disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
                   on
-                    ? "border-transparent bg-accent text-on-accent"
-                    : "border-line bg-surface text-ink-2 hover:bg-grid"
+                    ? "border-transparent bg-accent font-semibold text-on-accent"
+                    : "border-line bg-surface text-ink-2 hover:border-accent hover:text-ink"
                 }`}
               >
                 {dayLabel(d)}
@@ -197,35 +232,31 @@ function PlaceCardInner({
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${VOTE_STYLE[v]}`}
               >
                 {t} <b className="font-semibold">{VOTE_TEXT[v]}</b>
+                {VOTE_MARK[v] && (
+                  <span aria-hidden="true" className="text-xs">
+                    {VOTE_MARK[v]}
+                  </span>
+                )}
               </button>
             );
           })}
           {allYes && <span className="text-sm font-semibold text-good">✓ Both yes</span>}
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 text-sm">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-grid pt-3 text-sm">
           <a
-            className="text-accent underline-offset-2 hover:underline"
+            className="link"
             href={photosUrl(place.name, city)}
             target="_blank"
             rel="noopener noreferrer"
           >
             See photos
           </a>
-          <a
-            className="text-accent underline-offset-2 hover:underline"
-            href={mapsUrl(place, city)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a className="link" href={mapsUrl(place, city)} target="_blank" rel="noopener noreferrer">
             Google Maps
           </a>
           {onEdit && (
-            <button
-              type="button"
-              className="text-accent underline-offset-2 hover:underline"
-              onClick={() => onEdit(place.id)}
-            >
+            <button type="button" className="link" onClick={() => onEdit(place.id)}>
               Edit
             </button>
           )}

@@ -11,23 +11,27 @@ type TripNumbers = "usd_to_eur" | "gbp_to_eur" | "food_usd_per_person_day" | "bu
 function Row({ line }: { line: BudgetLine }) {
   return (
     <tr className="border-b border-grid align-top">
-      <td className="py-1.5 pr-2">
+      <td className="py-2 pr-2 leading-snug">
         {line.name}
-        {line.day && <span className="text-xs text-muted"> ({dayLabel(line.day)})</span>}
+        {line.day && <span className="text-xs text-ink-2"> ({dayLabel(line.day)})</span>}
         {line.kind !== "activity" && (
           <span
-            className={`ml-1.5 inline-block rounded-full border px-1.5 text-[11px] ${
-              line.checked ? "border-good text-good" : "border-line text-muted"
+            className={`ml-1.5 inline-block rounded-full border px-1.5 text-[0.6875rem] leading-[1.125rem] font-medium whitespace-nowrap ${
+              line.checked
+                ? "border-good bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] text-good"
+                : "border-dashed border-axis text-ink-2"
             }`}
           >
             {line.checked ? "✓ quoted" : "estimate"}
           </span>
         )}
       </td>
-      <td className="py-1.5 pr-2 text-right whitespace-nowrap tabular-nums">
+      <td className="font-display py-2 pr-2 text-right text-[0.9375rem] whitespace-nowrap text-ink-2">
         {money(line.unit, line.currency)} × {Number(line.qty.toFixed(2))}
       </td>
-      <td className="py-1.5 text-right whitespace-nowrap tabular-nums">{eur(line.eur)}</td>
+      <td className="py-2 text-right font-medium whitespace-nowrap tabular-nums">
+        {eur(line.eur)}
+      </td>
     </tr>
   );
 }
@@ -43,14 +47,14 @@ export function BudgetPanel({ state }: { state: TripState }) {
 
   return (
     <section aria-label="Budget">
-      <h2 className="text-base font-semibold">Budget for {who}</h2>
-      <p className="mt-1 text-xs text-ink-2">
+      <h2 className="font-display text-[1.5rem] leading-tight font-semibold">Budget for {who}</h2>
+      <p className="mt-1 text-sm leading-relaxed text-ink-2">
         Estimates in euros. Items marked “quoted” are real prices; the rest are estimates.
         Activities follow what is on the plan, at the price on each card, for {people}{" "}
         {people === 1 ? "person" : "people"}.
       </p>
 
-      <div className="my-3 flex flex-wrap gap-3">
+      <div className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-raised p-3 ring-1 ring-line sm:grid-cols-4">
         <NumberField
           label="USD to EUR"
           value={t.usd_to_eur}
@@ -73,7 +77,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
           min={0}
           max={10000}
           step="5"
-          className="w-28"
+          className="w-full"
           onCommit={(v) => setNumber("food_usd_per_person_day", v)}
         />
         <NumberField
@@ -82,17 +86,17 @@ export function BudgetPanel({ state }: { state: TripState }) {
           min={0}
           max={100}
           step="1"
-          className="w-20"
+          className="w-full"
           onCommit={(v) => setNumber("buffer_pct", v)}
         />
       </div>
 
       <table className="w-full border-collapse text-sm" data-testid="budget-table">
         <thead>
-          <tr className="border-b border-grid text-left text-ink-2">
-            <th className="py-1.5 font-semibold">Item</th>
-            <th className="py-1.5 text-right font-semibold">Price × qty</th>
-            <th className="py-1.5 text-right font-semibold">EUR</th>
+          <tr className="border-b border-axis text-left text-xs text-ink-2">
+            <th className="pb-1.5 font-medium">Item</th>
+            <th className="pb-1.5 text-right font-medium">Price × qty</th>
+            <th className="pb-1.5 text-right font-medium">EUR</th>
           </tr>
         </thead>
         <tbody>
@@ -100,7 +104,10 @@ export function BudgetPanel({ state }: { state: TripState }) {
             <Row key={l.id ?? i} line={l} />
           ))}
           <tr>
-            <th colSpan={3} className="pt-3 pb-1 text-left font-semibold">
+            <th
+              colSpan={3}
+              className="font-display border-b border-axis pt-5 pb-1 text-left text-[1.0625rem] font-semibold"
+            >
               Activities on the plan
             </th>
           </tr>
@@ -108,36 +115,44 @@ export function BudgetPanel({ state }: { state: TripState }) {
             b.activities.map((l) => <Row key={l.id} line={l} />)
           ) : (
             <tr>
-              <td colSpan={3} className="py-1.5 text-xs text-muted">
+              <td colSpan={3} className="py-2 text-xs text-ink-2">
                 No priced activities on the plan yet.
               </td>
             </tr>
           )}
           <tr className="border-b border-grid">
-            <th className="py-1.5 text-left">Subtotal</th>
+            <th className="pt-4 pb-2 text-left font-semibold">Subtotal</th>
             <td />
-            <td className="py-1.5 text-right font-semibold tabular-nums">{eur(b.subtotal)}</td>
+            <td className="font-display pt-4 pb-2 text-right text-base font-semibold">
+              {eur(b.subtotal)}
+            </td>
           </tr>
           <tr className="border-b border-grid">
-            <td className="py-1.5">Buffer ({Number(t.buffer_pct)}%)</td>
+            <td className="py-2 text-ink-2">Buffer ({Number(t.buffer_pct)}%)</td>
             <td />
-            <td className="py-1.5 text-right tabular-nums">{eur(b.buffer)}</td>
+            <td className="font-display py-2 text-right text-[0.9375rem]">{eur(b.buffer)}</td>
           </tr>
-          <tr className="font-bold">
-            <td className="py-1.5">Total</td>
-            <td className="py-1.5 text-right text-xs font-normal text-muted tabular-nums">
+          <tr className="border-t-2 border-ink">
+            <td className="font-display pt-2.5 text-[1.25rem] font-semibold">Total</td>
+            <td className="pt-2.5 text-right align-middle text-xs text-ink-2 tabular-nums">
               {eurCents(b.total)}
             </td>
-            <td className="py-1.5 text-right tabular-nums" data-testid="budget-total">
+            <td
+              className="font-display pt-2.5 text-right text-[1.5rem] leading-tight font-semibold text-accent-ink"
+              data-testid="budget-total"
+            >
               {eur(b.total)}
             </td>
           </tr>
-          <tr className="font-bold">
-            <td className="py-1.5">Each</td>
-            <td className="py-1.5 text-right text-xs font-normal text-muted tabular-nums">
+          <tr>
+            <td className="font-display pb-1 text-[1.125rem] font-semibold">Each</td>
+            <td className="pb-1 text-right text-xs text-ink-2 tabular-nums">
               {eurCents(b.perPerson)}
             </td>
-            <td className="py-1.5 text-right tabular-nums" data-testid="budget-each">
+            <td
+              className="font-display pb-1 text-right text-[1.25rem] leading-tight font-semibold"
+              data-testid="budget-each"
+            >
               {eur(b.perPerson)}
             </td>
           </tr>
@@ -145,16 +160,12 @@ export function BudgetPanel({ state }: { state: TripState }) {
       </table>
 
       {b.unpriced.length > 0 && (
-        <p
-          role="note"
-          className="mt-3 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-ink"
-          data-testid="unpriced"
-        >
+        <p role="note" className="note-warn mt-4" data-testid="unpriced">
           <b>No price yet for:</b> {b.unpriced.map((u) => u.name).join(", ")}. They are not in the
           total. Type a price on the card to include them.
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-xs leading-relaxed text-ink-2">
         USD and GBP are converted at the rates above, which are assumptions. Check them before
         booking.
       </p>

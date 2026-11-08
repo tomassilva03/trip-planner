@@ -34,12 +34,12 @@ export function SaveMapButton({ points }: { points: [number, number][] }) {
   };
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
       <button
         type="button"
         onClick={run}
         disabled={!online || state !== null}
-        className="h-10 rounded-lg border border-line bg-surface px-3 hover:bg-grid disabled:opacity-50"
+        className="btn btn-sm"
       >
         {state
           ? `Saving map… ${state.done} / ${state.total || "?"}`

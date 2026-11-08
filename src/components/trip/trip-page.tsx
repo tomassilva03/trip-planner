@@ -12,10 +12,7 @@ export function TripPage({ initial }: { initial: TripData }) {
       initial={initial}
       headerExtra={
         <div className="flex gap-2">
-          <Link
-            href={`/trips/${initial.trip.id}/settings`}
-            className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-3 text-sm hover:bg-grid"
-          >
+          <Link href={`/trips/${initial.trip.id}/settings`} className="btn btn-sm">
             Settings
           </Link>
           <SignOutButton />

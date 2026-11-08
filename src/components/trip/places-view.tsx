@@ -61,29 +61,37 @@ export function PlacesView({
     [data.places, data.votes, dayById, q, category, status, travelers],
   );
 
-  const chip = (on: boolean) =>
-    `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${
-      on
-        ? "border-accent bg-accent-soft text-ink"
-        : "border-line bg-surface text-ink-2 hover:bg-grid"
-    }`;
-
   return (
     <section aria-label="Places">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search places"
-          aria-label="Search places"
-          className="h-11 min-w-36 flex-[1_1_180px] rounded-lg border border-line bg-surface px-3 text-ink"
-        />
+        <div className="relative min-w-36 flex-[1_1_200px]">
+          <svg
+            viewBox="0 0 24 24"
+            width={18}
+            height={18}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+          >
+            <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search places"
+            aria-label="Search places"
+            className="field pl-10"
+          />
+        </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusFilter)}
           aria-label="Filter by status"
-          className="h-11 rounded-lg border border-line bg-surface px-2 text-ink"
+          className="field w-auto max-w-full pr-8"
         >
           {STATUS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -92,24 +100,20 @@ export function PlacesView({
           ))}
         </select>
         {onAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="h-11 rounded-lg bg-accent px-4 font-semibold text-on-accent"
-          >
+          <button type="button" onClick={onAdd} className="btn btn-primary">
             Add place
           </button>
         )}
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Categories">
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Categories">
         <button
           type="button"
           aria-pressed={category === "all"}
           onClick={() => setCategory("all")}
-          className={chip(category === "all")}
+          className="chip"
         >
-          All <span className="text-ink-2">{data.places.length}</span>
+          All <span className="chip-count num text-muted">{data.places.length}</span>
         </button>
         {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
           <button
@@ -117,26 +121,26 @@ export function PlacesView({
             type="button"
             aria-pressed={category === c.name}
             onClick={() => setCategory(c.name)}
-            className={chip(category === c.name)}
+            className="chip"
           >
-            <span style={{ color: `var(--c-${c.key})` }}>
+            <span style={{ color: category === c.name ? "inherit" : `var(--c-${c.key})` }}>
               <CategoryIcon category={c.name} size={14} />
             </span>
-            {c.name} <span className="text-ink-2">{counts[c.name]}</span>
+            {c.name} <span className="chip-count num text-muted">{counts[c.name]}</span>
           </button>
         ))}
       </div>
 
-      <p className="mb-2.5 text-sm text-muted" aria-live="polite">
+      <p className="mb-3 text-sm text-ink-2" aria-live="polite">
         {list.length} of {data.places.length} places
       </p>
 
       {list.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-axis p-5 text-center text-ink-2">
+        <div className="rounded-2xl border border-dashed border-axis p-8 text-center text-ink-2">
           No places match. Clear the search or the filters.
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
           {list.map((p) => (
             <PlaceCard
               key={p.id}
