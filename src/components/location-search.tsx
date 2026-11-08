@@ -44,7 +44,7 @@ export function LocationSearch({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm text-ink-2">
+      <label htmlFor={id} className="text-sm font-medium text-ink-2">
         {label}
       </label>
       <div className="flex gap-2">
@@ -59,24 +59,21 @@ export function LocationSearch({
               search();
             }
           }}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-ink"
+          className="field min-w-0 flex-1"
         />
-        <button
-          type="button"
-          onClick={search}
-          disabled={busy}
-          className="h-11 rounded-lg border border-line bg-surface px-4 hover:bg-grid disabled:opacity-60"
-        >
+        <button type="button" onClick={search} disabled={busy} className="btn">
           {busy ? "Searching…" : "Search"}
         </button>
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
       {results && results.length === 0 && !error && (
-        <p className="text-sm text-ink-2">Nothing found. Try another spelling, or drop a pin.</p>
+        <p className="text-sm font-medium text-ink-2">
+          Nothing found. Try another spelling, or drop a pin.
+        </p>
       )}
       {results && results.length > 0 && (
         <ul
-          className="flex flex-col overflow-hidden rounded-lg border border-line"
+          className="flex flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-card"
           aria-label="Search results"
         >
           {results.map((r, i) => (

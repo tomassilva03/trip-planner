@@ -10,7 +10,7 @@ import {
 import { TripForm } from "@/components/trip-form";
 import type { BudgetItemRow, TripRow } from "@/lib/trip";
 
-const input = "h-10 w-full rounded-md border border-line bg-surface px-2 text-ink";
+const input = "field h-10 px-2.5";
 
 function ItemRow({
   item,
@@ -60,8 +60,11 @@ function ItemRow({
   };
 
   return (
-    <li className="flex flex-col gap-2 border-b border-grid py-3" data-testid="budget-item">
-      <label className="flex flex-col gap-1 text-xs text-ink-2">
+    <li
+      className="flex flex-col gap-2.5 border-b border-grid py-4 last:border-0"
+      data-testid="budget-item"
+    >
+      <label className="field-label text-[0.8125rem]">
         Item
         <input
           className={input}
@@ -76,7 +79,7 @@ function ItemRow({
         </p>
       ) : (
         <div className="grid grid-cols-[90px_1fr_1fr] gap-2">
-          <label className="flex flex-col gap-1 text-xs text-ink-2">
+          <label className="field-label text-[0.8125rem]">
             Currency
             <select
               className={input}
@@ -88,7 +91,7 @@ function ItemRow({
               <option>GBP</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-ink-2">
+          <label className="field-label text-[0.8125rem]">
             Price each
             <input
               className={input}
@@ -100,7 +103,7 @@ function ItemRow({
               onChange={(e) => setF({ ...f, unit: e.target.value as unknown as number })}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-ink-2">
+          <label className="field-label text-[0.8125rem]">
             Quantity
             <input
               className={input}
@@ -114,7 +117,7 @@ function ItemRow({
           </label>
         </div>
       )}
-      <label className="flex flex-col gap-1 text-xs text-ink-2">
+      <label className="field-label text-[0.8125rem]">
         Note
         <input
           className={input}
@@ -137,18 +140,10 @@ function ItemRow({
           {state === "confirm" ? (
             <>
               <span className="self-center text-sm">Remove this item?</span>
-              <button
-                type="button"
-                onClick={() => setState("idle")}
-                className="h-10 rounded-lg border border-line px-3 text-sm"
-              >
+              <button type="button" onClick={() => setState("idle")} className="btn btn-sm">
                 Keep
               </button>
-              <button
-                type="button"
-                onClick={remove}
-                className="h-10 rounded-lg bg-bad px-3 text-sm font-semibold text-white"
-              >
+              <button type="button" onClick={remove} className="btn btn-sm btn-danger">
                 Remove
               </button>
             </>
@@ -158,7 +153,7 @@ function ItemRow({
                 <button
                   type="button"
                   onClick={() => setState("confirm")}
-                  className="h-10 rounded-lg px-3 text-sm text-bad hover:bg-grid"
+                  className="btn btn-sm btn-ghost text-bad"
                 >
                   Remove
                 </button>
@@ -167,7 +162,7 @@ function ItemRow({
                 type="button"
                 onClick={save}
                 disabled={!dirty || state === "saving"}
-                className="h-10 rounded-lg border border-line px-4 text-sm font-semibold hover:bg-grid disabled:opacity-40"
+                className="btn btn-sm font-semibold"
               >
                 {state === "saving" ? "Saving…" : "Save item"}
               </button>
@@ -238,8 +233,8 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
         onSubmit={(fields) => updateTrip(trip.id, fields)}
       />
 
-      <section aria-labelledby="budget-items-title">
-        <h2 id="budget-items-title" className="text-base font-semibold">
+      <section aria-labelledby="budget-items-title" className="panel p-5">
+        <h2 id="budget-items-title" className="font-display text-xl font-semibold">
           Budget items
         </h2>
         <p className="mt-1 text-xs text-muted">
@@ -255,18 +250,16 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
             />
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={add}
-          disabled={adding}
-          className="mt-3 h-11 rounded-lg border border-line px-4 hover:bg-grid disabled:opacity-60"
-        >
+        <button type="button" onClick={add} disabled={adding} className="btn mt-3">
           {adding ? "Adding…" : "Add budget item"}
         </button>
       </section>
 
-      <section className="rounded-xl border border-bad/40 p-4" aria-labelledby="danger-title">
-        <h2 id="danger-title" className="text-base font-semibold">
+      <section
+        className="rounded-2xl border border-[color-mix(in_srgb,var(--bad)_45%,transparent)] p-5"
+        aria-labelledby="danger-title"
+      >
+        <h2 id="danger-title" className="font-display text-xl font-semibold">
           Delete this trip
         </h2>
         {confirmTrip ? (
@@ -276,18 +269,10 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
               undone.
             </p>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmTrip(false)}
-                className="h-11 rounded-lg border border-line px-4"
-              >
+              <button type="button" onClick={() => setConfirmTrip(false)} className="btn">
                 Keep the trip
               </button>
-              <button
-                type="button"
-                onClick={() => deleteTrip(trip.id)}
-                className="h-11 rounded-lg bg-bad px-4 font-semibold text-white"
-              >
+              <button type="button" onClick={() => deleteTrip(trip.id)} className="btn btn-danger">
                 Delete trip
               </button>
             </div>
@@ -296,7 +281,7 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
           <button
             type="button"
             onClick={() => setConfirmTrip(true)}
-            className="mt-2 h-11 rounded-lg px-3 text-bad hover:bg-grid"
+            className="btn btn-ghost mt-2 text-bad"
           >
             Delete trip…
           </button>

@@ -65,9 +65,9 @@ export function PhotoField({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm text-ink-2">Photo</legend>
+      <legend className="mb-1 text-sm font-medium text-ink-2">Photo</legend>
       <div className="flex items-center gap-3">
-        <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-grid text-ink-2">
+        <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-line bg-grid text-ink-2">
           {place.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -84,9 +84,7 @@ export function PhotoField({
         <div className="flex flex-col gap-1.5 text-sm">
           <label
             htmlFor={id}
-            className={`inline-flex h-10 items-center justify-center rounded-lg border border-line bg-surface px-3 hover:bg-grid ${
-              busy ? "pointer-events-none opacity-60" : "cursor-pointer"
-            }`}
+            className={`btn btn-sm ${busy ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
           >
             {busy ? "Working…" : place.photo_url ? "Replace photo" : "Upload photo"}
           </label>
@@ -106,7 +104,7 @@ export function PhotoField({
               type="button"
               onClick={remove}
               disabled={busy}
-              className="h-10 rounded-lg px-3 text-left text-bad hover:bg-grid"
+              className="btn btn-sm btn-ghost justify-start text-bad"
             >
               Remove photo
             </button>
@@ -124,7 +122,7 @@ export function PhotoField({
                 href={place.photo_source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accent underline"
+                className="link"
               >
                 source
               </a>

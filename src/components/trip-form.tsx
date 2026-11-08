@@ -4,8 +4,8 @@ import type { TripFields, TripResult } from "@/app/trips/trip-actions";
 import { LocationSearch } from "@/components/location-search";
 import { tripDays } from "@/lib/trip";
 
-const input = "h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink";
-const label = "flex flex-col gap-1 text-sm text-ink-2";
+const input = "field";
+const label = "field-label";
 
 export const DEFAULT_TRIP: TripFields = {
   name: "",
@@ -123,8 +123,8 @@ export function TripForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Trip</h2>
+      <section className="panel flex flex-col gap-4 p-5">
+        <h2 className="font-display text-xl font-semibold">Trip</h2>
         <label className={label}>
           Name
           <input
@@ -175,8 +175,10 @@ export function TripForm({
         )}
       </section>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-base font-semibold">Travellers</legend>
+      <fieldset className="panel flex flex-col gap-3 p-5">
+        <legend className="font-display float-left mb-1 w-full text-xl font-semibold">
+          Travellers
+        </legend>
         {f.travelers.map((t, i) => (
           <div key={i} className="flex gap-2">
             <input
@@ -201,7 +203,7 @@ export function TripForm({
                 )
               }
               aria-label={`Remove traveller ${i + 1}`}
-              className="h-11 w-11 shrink-0 rounded-lg border border-line hover:bg-grid disabled:opacity-30"
+              className="btn w-11 shrink-0 px-0"
             >
               ✕
             </button>
@@ -211,7 +213,7 @@ export function TripForm({
           <button
             type="button"
             onClick={() => set("travelers", [...f.travelers, ""])}
-            className="h-10 self-start rounded-lg border border-line px-3 text-sm hover:bg-grid"
+            className="btn btn-sm self-start"
           >
             Add traveller
           </button>
@@ -221,8 +223,8 @@ export function TripForm({
         </p>
       </fieldset>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Hotel</h2>
+      <section className="panel flex flex-col gap-4 p-5">
+        <h2 className="font-display text-xl font-semibold">Hotel</h2>
         <label className={label}>
           Hotel name
           <input
@@ -283,7 +285,7 @@ export function TripForm({
         <label className={label}>
           Hotel notes
           <textarea
-            className="min-h-16 rounded-lg border border-line bg-surface px-3 py-2 text-ink"
+            className="field min-h-16"
             value={f.hotel_notes ?? ""}
             onChange={(e) => set("hotel_notes", e.target.value)}
             maxLength={1000}
@@ -292,7 +294,7 @@ export function TripForm({
         <label className={label}>
           Flights
           <textarea
-            className="min-h-16 rounded-lg border border-line bg-surface px-3 py-2 text-ink"
+            className="field min-h-16"
             value={f.flights ?? ""}
             onChange={(e) => set("flights", e.target.value)}
             maxLength={2000}
@@ -300,8 +302,8 @@ export function TripForm({
         </label>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Money</h2>
+      <section className="panel flex flex-col gap-4 p-5">
+        <h2 className="font-display text-xl font-semibold">Money</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Num
             name="USD to EUR"
@@ -343,11 +345,7 @@ export function TripForm({
         </p>
       )}
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 rounded-lg bg-accent px-6 font-semibold text-on-accent disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="btn btn-primary h-12 px-6">
           {busy ? "Saving…" : submitLabel}
         </button>
         {saved && (

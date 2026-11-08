@@ -10,7 +10,7 @@ import type { TripState } from "./use-trip-state";
 
 type LocMode = "pin" | "none" | "far";
 
-const input = "h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink";
+const input = "field";
 
 export function PlaceForm({
   state,
@@ -163,7 +163,7 @@ export function PlaceForm({
     >
       {confirmDelete && existing ? (
         <div className="flex flex-col gap-4 p-5" role="alertdialog" aria-labelledby="del-title">
-          <h2 id="del-title" className="text-lg font-semibold">
+          <h2 id="del-title" className="font-display text-2xl font-semibold">
             Delete {existing.name}?
           </h2>
           <p className="text-sm text-ink-2">
@@ -171,20 +171,10 @@ export function PlaceForm({
           </p>
           {error && <p className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setConfirmDelete(false)}
-              className="h-11 rounded-lg border border-line px-4 hover:bg-grid"
-            >
+            <button type="button" autoFocus onClick={() => setConfirmDelete(false)} className="btn">
               Keep it
             </button>
-            <button
-              type="button"
-              onClick={remove}
-              disabled={busy}
-              className="h-11 rounded-lg bg-bad px-4 font-semibold text-white disabled:opacity-60"
-            >
+            <button type="button" onClick={remove} disabled={busy} className="btn btn-danger">
               {busy ? "Deleting…" : "Delete place"}
             </button>
           </div>
@@ -192,20 +182,20 @@ export function PlaceForm({
       ) : (
         <form onSubmit={save} className="flex flex-col gap-4 p-5" noValidate>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="place-form-title" className="text-lg font-semibold">
+            <h2 id="place-form-title" className="font-display text-2xl font-semibold">
               {existing ? "Edit place" : "Add a place"}
             </h2>
             <button
               type="button"
               onClick={close}
               aria-label="Close"
-              className="h-10 w-10 rounded-lg text-xl hover:bg-grid"
+              className="btn btn-ghost w-10 px-0 text-lg"
             >
               ✕
             </button>
           </div>
 
-          <label className="flex flex-col gap-1 text-sm text-ink-2">
+          <label className="field-label">
             Name
             <input
               className={input}
@@ -215,7 +205,7 @@ export function PlaceForm({
               required
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm text-ink-2">
+          <label className="field-label">
             Category
             <select
               className={input}
@@ -227,17 +217,17 @@ export function PlaceForm({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm text-ink-2">
+          <label className="field-label">
             Description
             <textarea
-              className="min-h-20 rounded-lg border border-line bg-surface px-3 py-2 text-ink"
+              className="field min-h-20"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={2000}
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
-            <label className="flex flex-col gap-1 text-sm text-ink-2">
+            <label className="field-label">
               Price $ per person
               <input
                 className={input}
@@ -250,7 +240,7 @@ export function PlaceForm({
                 onChange={(e) => setPrice(e.target.value)}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm text-ink-2">
+            <label className="field-label">
               Note
               <input
                 className={input}
@@ -266,7 +256,7 @@ export function PlaceForm({
           </p>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-ink-2">Location</legend>
+            <legend className="mb-1 text-sm font-medium text-ink-2">Location</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {(
                 [
@@ -301,7 +291,7 @@ export function PlaceForm({
             )}
           </fieldset>
 
-          <label className="flex flex-col gap-1 text-sm text-ink-2">
+          <label className="field-label">
             Only on one day (events such as a game)
             <select className={input} value={fixed} onChange={(e) => setFixed(e.target.value)}>
               <option value="">Any day</option>
@@ -338,7 +328,7 @@ export function PlaceForm({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="h-11 rounded-lg px-3 text-bad hover:bg-grid"
+                className="btn btn-ghost text-bad"
               >
                 Delete place
               </button>
@@ -346,18 +336,10 @@ export function PlaceForm({
               <span />
             )}
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={close}
-                className="h-11 rounded-lg border border-line px-4 hover:bg-grid"
-              >
+              <button type="button" onClick={close} className="btn">
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="h-11 rounded-lg bg-accent px-5 font-semibold text-on-accent disabled:opacity-60"
-              >
+              <button type="submit" disabled={busy} className="btn btn-primary px-5">
                 {busy ? "Saving…" : existing ? "Save" : "Add place"}
               </button>
             </div>

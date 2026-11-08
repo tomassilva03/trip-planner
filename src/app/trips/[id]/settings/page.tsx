@@ -21,11 +21,11 @@ export default async function SettingsPage({ params }: Props) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
       <p className="mb-2 text-sm">
-        <Link href={`/trips/${id}`} className="text-accent underline-offset-2 hover:underline">
+        <Link href={`/trips/${id}`} className="link">
           ← Back to {trip.name}
         </Link>
       </p>
-      <h1 className="mb-6 text-2xl font-semibold">Trip settings</h1>
+      <h1 className="font-display mb-8 text-[2.25rem] leading-none font-semibold">Trip settings</h1>
       <SettingsForm
         trip={{
           ...trip,

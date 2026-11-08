@@ -11,10 +11,7 @@ export function SignOutButton() {
         await signOut();
       }}
     >
-      <button
-        type="submit"
-        className="h-10 rounded-lg border border-line bg-surface px-3 text-sm hover:bg-grid"
-      >
+      <button type="submit" className="btn btn-sm">
         Sign out
       </button>
     </form>
