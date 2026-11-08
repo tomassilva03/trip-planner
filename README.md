@@ -59,6 +59,9 @@ npm run seed                    # creates the trip: 39 places, 25 on the plan, 8
 npm run photos                  # downloads free-licensed photos into Supabase Storage
 ```
 
+To keep a local database for development as well, put the hosted keys in `.env.cloud`
+instead and prefix the commands: `ENV_FILE=.env.cloud npm run seed`.
+
 `npm run seed` is safe to run again: it only adds what is missing. `npm run seed -- --reset`
 puts the trip back exactly as in `seed-ny-2027.json` (and clears votes).
 
