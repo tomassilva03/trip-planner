@@ -12,7 +12,14 @@ import type { TripData } from "@/lib/data";
 import type { Stage } from "@/lib/travel";
 import { useI18n } from "@/i18n/client";
 import { serverError } from "@/i18n/server-errors";
-import { assignPlace, canBeOnDay, moveInDay, removeFromDay, type Plan } from "@/lib/trip";
+import {
+  assignPlace,
+  canBeOnDay,
+  dayLabelLong,
+  moveInDay,
+  removeFromDay,
+  type Plan,
+} from "@/lib/trip";
 
 export type Notice = { id: number; text: string; kind: "error" | "info" };
 
@@ -102,6 +109,14 @@ export function useTripState(initial: TripData) {
       move(day: string, from: number, to: number) {
         return updatePlan(moveInDay(dataRef.current.plan, day, from, to));
       },
+      /** Moves a place to another day (at the end), staying on the day being viewed. */
+      moveToDay(placeId: string, day: string) {
+        const cur = dataRef.current;
+        const place = cur.places.find((p) => p.id === placeId);
+        if (!place || !canBeOnDay(place, day) || cur.plan[day]?.includes(placeId)) return;
+        say(msg.days.movedTo(place.name, dayLabelLong(day, locale)), "info");
+        return updatePlan(assignPlace(cur.plan, placeId, day));
+      },
       remove(day: string, index: number) {
         const cur = dataRef.current;
         const id = cur.plan[day]?.[index];
@@ -185,7 +200,7 @@ export function useTripState(initial: TripData) {
         );
       },
     }),
-    [run, updatePlan, say, setData, tt, locale],
+    [run, updatePlan, say, setData, tt, locale, msg.days],
   );
 
   const budget = useMemo(

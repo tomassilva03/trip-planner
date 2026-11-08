@@ -145,4 +145,39 @@ test.describe("days and map", () => {
     await page.getByRole("button", { name: "Move Brooklyn Bridge walk later" }).click();
     await saved(page);
   });
+
+  test("a stop moves to another day from Days & map, and places are added there", async ({
+    page,
+  }) => {
+    await openNewYork(page);
+    await showDays(page);
+    await dayTab(page, "Sun 7").click();
+    await expect(dayTab(page, "Sun 7")).toContainText("5 stops");
+
+    // Move the last stop to Monday: the view stays on Sunday.
+    await page.getByLabel("Move Central Park to another day").selectOption({ label: "Mon 8 Feb" });
+    await expect(dayTab(page, "Sun 7")).toContainText("4 stops");
+    await expect(dayTab(page, "Mon 8")).toContainText("4 stops");
+    await expect(page.getByTestId("day-summary")).toContainText("Sun 7 Feb");
+    await saved(page);
+
+    // And back, to the end of Sunday where it was.
+    await dayTab(page, "Mon 8").click();
+    await page.getByLabel("Move Central Park to another day").selectOption({ label: "Sun 7 Feb" });
+    await expect(dayTab(page, "Sun 7")).toContainText("5 stops");
+    await saved(page);
+
+    // Add a place from the day itself, then take it off again.
+    await dayTab(page, "Sun 7").click();
+    await page.getByRole("button", { name: "Add a place to this day" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Search places").fill("The Met");
+    await dialog.getByRole("button", { name: "Add The Met to Sun 7 Feb" }).click();
+    await expect(dayTab(page, "Sun 7")).toContainText("6 stops");
+    await dialog.getByRole("button", { name: "Remove The Met from Sun 7 Feb" }).click();
+    await expect(dayTab(page, "Sun 7")).toContainText("5 stops");
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toBeHidden();
+    await saved(page);
+  });
 });

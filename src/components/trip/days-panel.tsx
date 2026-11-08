@@ -20,11 +20,12 @@ import { useEffect, useMemo, useState } from "react";
 import type { Route } from "@/app/api/routes/route";
 import { kmText, usd } from "@/lib/format";
 import { dayClashes, dayLegs, googleDayUrl, hotelPoint, isMapped, type Leg } from "@/lib/geo";
-import { dayLabel, dayLabelLong, effectivePrice, type Place } from "@/lib/trip";
+import { canBeOnDay, dayLabel, dayLabelLong, effectivePrice, type Place } from "@/lib/trip";
 import { airportOf } from "@/lib/airports";
 import { dayTransfers } from "@/lib/travel";
 import { DayMap, type MapStop, type MapTransfer } from "./day-map";
 import { TransferCard } from "./transfer-card";
+import { AddToDay } from "./add-to-day";
 import { DownloadSheet } from "./download-sheet";
 import { useI18n } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
@@ -132,6 +133,9 @@ function SortableStop({
   lineOut,
   onMove,
   onRemove,
+  days,
+  day,
+  onMoveDay,
 }: {
   place: Place;
   index: number;
@@ -142,8 +146,11 @@ function SortableStop({
   lineOut: LineKind;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
+  days: string[];
+  day: string;
+  onMoveDay: (day: string) => void;
 }) {
-  const { t: msg } = useI18n();
+  const { locale, t: msg } = useI18n();
   const td = msg.days;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: place.id,
@@ -181,6 +188,24 @@ function SortableStop({
       <div className="min-w-0 py-2.5">
         <div className="text-sm leading-snug font-medium">{place.name}</div>
         <div className="mt-0.5 text-xs leading-snug text-ink-2">{sub}</div>
+        <label className="sr-only" htmlFor={`move-${place.id}`}>
+          {td.moveTo(place.name)}
+        </label>
+        <select
+          id={`move-${place.id}`}
+          value=""
+          onChange={(e) => e.target.value && onMoveDay(e.target.value)}
+          className="mt-1.5 h-11 max-w-full rounded-[10px] border border-line bg-surface pr-7 pl-2.5 text-sm text-ink-2 hover:border-[var(--border-strong)]"
+        >
+          <option value="">{td.moveToDay}</option>
+          {days
+            .filter((d) => d !== day)
+            .map((d) => (
+              <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
+                {dayLabelLong(d, locale)}
+              </option>
+            ))}
+        </select>
       </div>
       <div className="flex">
         <button
@@ -455,6 +480,9 @@ export function DaysPanel({ state }: { state: TripState }) {
                     lineOut={lineKind[i + 1] ?? "none"}
                     onMove={(a, b) => actions.move(day, a, b)}
                     onRemove={(k) => actions.remove(day, k)}
+                    days={days}
+                    day={day}
+                    onMoveDay={(d) => actions.moveToDay(p.id, d)}
                   />
                 ))}
               </SortableContext>
@@ -462,6 +490,7 @@ export function DaysPanel({ state }: { state: TripState }) {
           </DndContext>
         )}
 
+        <AddToDay state={state} day={day} />
         {transfers.leave.map((f) => (
           <div key={f.id} className="mt-4">
             <TransferCard state={state} flight={f} kind="leave" />
