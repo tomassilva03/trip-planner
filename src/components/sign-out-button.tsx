@@ -3,7 +3,7 @@ import { signOut } from "@/app/login/actions";
 import { clearOfflineData } from "./pwa";
 
 /** Signs out this device and removes the offline copies of the trips. */
-export function SignOutButton() {
+export function SignOutButton({ className = "btn btn-sm" }: { className?: string }) {
   return (
     <form
       action={async () => {
@@ -11,7 +11,7 @@ export function SignOutButton() {
         await signOut();
       }}
     >
-      <button type="submit" className="btn btn-sm">
+      <button type="submit" className={className}>
         Sign out
       </button>
     </form>

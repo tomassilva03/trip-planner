@@ -7,7 +7,8 @@ import {
   updateTrip,
   type BudgetItemFields,
 } from "@/app/trips/trip-actions";
-import { TripForm } from "@/components/trip-form";
+import { Section, TripForm } from "@/components/trip-form";
+import { CoverPicker, type CoverOption } from "./cover-picker";
 import type { BudgetItemRow, TripRow } from "@/lib/trip";
 
 const input = "field h-11 px-2.5";
@@ -59,13 +60,16 @@ function ItemRow({
     onDeleted(item.id);
   };
 
+  // Visible labels on phones; on wider screens the column headings above the list name them.
+  const lbl = "field-label text-[0.8125rem]";
+  const hide = "sm:sr-only";
   return (
     <li
-      className="flex flex-col gap-2.5 border-b border-grid py-4 last:border-0"
+      className="grid gap-x-3 gap-y-2.5 border-b border-grid py-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_88px_112px_84px] sm:items-center"
       data-testid="budget-item"
     >
-      <label className="field-label text-[0.8125rem]">
-        Item
+      <label className={lbl}>
+        <span className={hide}>Item</span>
         <input
           className={input}
           value={f.name}
@@ -74,13 +78,13 @@ function ItemRow({
         />
       </label>
       {meals ? (
-        <p className="text-xs text-muted">
-          Price and quantity come from “Meals $ per person per day” × travellers × days.
+        <p className="text-sm text-ink-2 sm:col-span-3">
+          From “Meals $ per person per day” × travellers × days.
         </p>
       ) : (
-        <div className="grid grid-cols-[90px_1fr_1fr] gap-2">
-          <label className="field-label text-[0.8125rem]">
-            Currency
+        <div className="grid grid-cols-[88px_1fr_1fr] gap-2 sm:contents">
+          <label className={lbl}>
+            <span className={hide}>Currency</span>
             <select
               className={input}
               value={f.currency}
@@ -91,10 +95,10 @@ function ItemRow({
               <option>GBP</option>
             </select>
           </label>
-          <label className="field-label text-[0.8125rem]">
-            Price each
+          <label className={lbl}>
+            <span className={hide}>Price each</span>
             <input
-              className={input}
+              className={`${input} text-right tabular-nums`}
               type="number"
               inputMode="decimal"
               min={0}
@@ -103,10 +107,10 @@ function ItemRow({
               onChange={(e) => setF({ ...f, unit: e.target.value as unknown as number })}
             />
           </label>
-          <label className="field-label text-[0.8125rem]">
-            Quantity
+          <label className={lbl}>
+            <span className={hide}>Quantity</span>
             <input
-              className={input}
+              className={`${input} text-right tabular-nums`}
               type="number"
               inputMode="decimal"
               min={0}
@@ -117,74 +121,85 @@ function ItemRow({
           </label>
         </div>
       )}
-      <label className="field-label text-[0.8125rem]">
-        Note
-        <input
-          className={input}
-          value={f.note ?? ""}
-          maxLength={1000}
-          onChange={(e) => setF({ ...f, note: e.target.value })}
-        />
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex min-h-10 items-center gap-2 text-sm">
+      <div className="flex flex-col gap-2 sm:col-span-4 lg:flex-row lg:items-center lg:gap-4">
+        <label className="flex flex-1 items-center gap-3 text-[0.8125rem] font-medium">
+          <span className="w-10 shrink-0">Note</span>
           <input
-            type="checkbox"
-            checked={f.checked}
-            onChange={(e) => setF({ ...f, checked: e.target.checked })}
-            className="h-5 w-5"
+            className={`${input} flex-1`}
+            value={f.note ?? ""}
+            maxLength={1000}
+            placeholder="Optional"
+            onChange={(e) => setF({ ...f, note: e.target.value })}
           />
-          Real quoted price (not an estimate)
         </label>
-        <span className="ml-auto flex gap-2">
-          {state === "confirm" ? (
-            <>
-              <span className="self-center text-sm">Remove this item?</span>
-              <button type="button" onClick={() => setState("idle")} className="btn btn-sm">
-                Keep
-              </button>
-              <button type="button" onClick={remove} className="btn btn-sm btn-danger">
-                Remove
-              </button>
-            </>
-          ) : (
-            <>
-              {!meals && (
-                <button
-                  type="button"
-                  onClick={() => setState("confirm")}
-                  className="btn btn-sm btn-ghost text-bad"
-                >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={f.checked}
+              onChange={(e) => setF({ ...f, checked: e.target.checked })}
+              className="h-5 w-5"
+            />
+            Real quoted price (not an estimate)
+          </label>
+          {state === "saved" && !dirty && (
+            <span role="status" className="text-sm text-good">
+              Saved.
+            </span>
+          )}
+          {error && (
+            <span role="alert" className="text-sm text-bad">
+              {error}
+            </span>
+          )}
+          <span className="ml-auto flex gap-2">
+            {state === "confirm" ? (
+              <>
+                <span className="self-center text-sm">Remove this item?</span>
+                <button type="button" onClick={() => setState("idle")} className="btn btn-sm">
+                  Keep
+                </button>
+                <button type="button" onClick={remove} className="btn btn-sm btn-danger">
                   Remove
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={save}
-                disabled={!dirty || state === "saving"}
-                className="btn btn-sm font-medium"
-              >
-                {state === "saving" ? "Saving…" : "Save item"}
-              </button>
-            </>
-          )}
-        </span>
+              </>
+            ) : (
+              <>
+                {!meals && (
+                  <button
+                    type="button"
+                    onClick={() => setState("confirm")}
+                    className="btn btn-sm btn-ghost text-bad"
+                  >
+                    Remove
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={!dirty || state === "saving"}
+                  className="btn btn-sm"
+                >
+                  {state === "saving" ? "Saving…" : "Save item"}
+                </button>
+              </>
+            )}
+          </span>
+        </div>
       </div>
-      {state === "saved" && !dirty && (
-        <p role="status" className="text-xs text-good">
-          Saved.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      )}
     </li>
   );
 }
 
-export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItemRow[] }) {
+export function SettingsForm({
+  trip,
+  items,
+  covers,
+}: {
+  trip: TripRow;
+  items: BudgetItemRow[];
+  covers: CoverOption[];
+}) {
   const [list, setList] = useState(items);
   const [confirmTrip, setConfirmTrip] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -208,7 +223,7 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
   };
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col">
       <TripForm
         initial={{
           name: trip.name,
@@ -233,14 +248,29 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
         onSubmit={(fields) => updateTrip(trip.id, fields)}
       />
 
-      <section aria-labelledby="budget-items-title" className="panel p-5">
-        <h2 id="budget-items-title" className="font-display text-xl">
-          Budget items
-        </h2>
-        <p className="mt-1 text-xs text-muted">
-          Fixed costs for the trip. Activities come from the plan and are not listed here.
-        </p>
-        <ul>
+      <Section
+        id="cover"
+        title="Cover photo"
+        description="The photo at the top of the trip and on the trip list. Saved as soon as you choose."
+      >
+        <CoverPicker tripId={trip.id} current={trip.cover_place_id} places={covers} />
+      </Section>
+
+      <Section
+        id="budget-items"
+        title="Budget items"
+        description="Fixed costs: flights, hotel, passes and the like. Activities come from the plan. Each item saves on its own."
+      >
+        <div
+          aria-hidden="true"
+          className="hidden grid-cols-[minmax(0,1fr)_88px_112px_84px] gap-x-3 border-b border-axis pb-2 text-xs font-medium text-ink-2 sm:grid"
+        >
+          <span>Item</span>
+          <span>Currency</span>
+          <span className="text-right">Price each</span>
+          <span className="text-right">Quantity</span>
+        </div>
+        <ul className="-mt-4">
           {list.map((b) => (
             <ItemRow
               key={b.id}
@@ -250,25 +280,22 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
             />
           ))}
         </ul>
-        <button type="button" onClick={add} disabled={adding} className="btn mt-3">
+        <button type="button" onClick={add} disabled={adding} className="btn self-start">
           {adding ? "Adding…" : "Add budget item"}
         </button>
-      </section>
+      </Section>
 
-      <section
-        className="rounded-2xl border border-[color-mix(in_srgb,var(--bad)_45%,transparent)] p-5"
-        aria-labelledby="danger-title"
+      <Section
+        id="delete"
+        title="Delete this trip"
+        description="Removes the trip with its places, plan, votes, photos, flights, checklists and budget."
       >
-        <h2 id="danger-title" className="font-display text-xl">
-          Delete this trip
-        </h2>
         {confirmTrip ? (
-          <div className="mt-2 flex flex-col gap-3">
-            <p className="text-sm">
-              Delete {trip.name} with all its places, plan, votes, photos and budget? This cannot be
-              undone.
+          <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="delete-confirm">
+            <p id="delete-confirm">
+              Delete {trip.name} and everything in it? This cannot be undone.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setConfirmTrip(false)} className="btn">
                 Keep the trip
               </button>
@@ -281,12 +308,12 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
           <button
             type="button"
             onClick={() => setConfirmTrip(true)}
-            className="btn btn-ghost mt-2 text-bad"
+            className="btn self-start border-[color-mix(in_srgb,var(--bad)_50%,transparent)] text-bad"
           >
             Delete trip…
           </button>
         )}
-      </section>
+      </Section>
     </div>
   );
 }

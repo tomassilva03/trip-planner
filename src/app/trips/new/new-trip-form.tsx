@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { createTrip } from "@/app/trips/trip-actions";
-import { DEFAULT_TRIP, TripForm } from "@/components/trip-form";
+import { DEFAULT_TRIP, Section, TripForm } from "@/components/trip-form";
 
 export function NewTripForm({ trips }: { trips: { id: string; name: string }[] }) {
   const [copyFrom, setCopyFrom] = useState("");
@@ -12,8 +12,11 @@ export function NewTripForm({ trips }: { trips: { id: string; name: string }[] }
       onSubmit={(fields) => createTrip(fields, copyFrom || null)}
       extra={
         trips.length > 0 && (
-          <section className="panel flex flex-col gap-4 p-5">
-            <h2 className="font-display text-xl">Budget</h2>
+          <Section
+            id="budget"
+            title="Budget"
+            description="Start from another trip's fixed costs, or from nothing. Copied items are marked as estimates until you check them."
+          >
             <label className="field-label">
               Start from a copy of another trip’s budget items
               <select
@@ -29,10 +32,7 @@ export function NewTripForm({ trips }: { trips: { id: string; name: string }[] }
                 ))}
               </select>
             </label>
-            <p className="text-xs text-muted">
-              Copied items are marked as estimates until you check the prices for this trip.
-            </p>
-          </section>
+          </Section>
         )
       }
     />

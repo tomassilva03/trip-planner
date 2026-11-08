@@ -12,13 +12,16 @@ export default async function NewTripPage() {
     .select("id, name")
     .order("start_date", { ascending: false });
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <p className="mb-2 text-sm">
+    <main className="mx-auto w-full max-w-[1100px] px-4 pt-6 sm:px-6">
+      <p className="mb-3 text-sm">
         <Link href="/" className="link">
           ← All trips
         </Link>
       </p>
-      <h1 className="font-display mb-8 text-[2.25rem] leading-none">New trip</h1>
+      <h1 className="font-display text-[2.5rem] leading-none">New trip</h1>
+      <p className="mt-2 mb-6 text-ink-2">
+        The days are made from the dates. Places, flights and checklists are added on the trip page.
+      </p>
       <NewTripForm trips={trips ?? []} />
     </main>
   );

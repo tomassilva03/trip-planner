@@ -66,7 +66,36 @@ function Num({
   );
 }
 
-/** Trip details: name, dates, travellers, hotel and money settings. */
+/** One block of settings: its title and purpose beside its fields (stacked on phones). */
+export function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="grid scroll-mt-6 gap-4 border-t border-line py-8 first:border-t-0 first:pt-2 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10"
+    >
+      <div>
+        <h2 id={`${id}-title`} className="font-display text-[1.5rem] leading-tight">
+          {title}
+        </h2>
+        {description && <p className="mt-1.5 text-[0.9375rem] text-ink-2">{description}</p>}
+      </div>
+      <div className="panel flex min-w-0 flex-col gap-4 p-5 sm:p-6">{children}</div>
+    </section>
+  );
+}
+
+/** Trip details: name, dates, travellers, hotel, flight notes and money. */
 export function TripForm({
   initial,
   submitLabel,
@@ -79,6 +108,8 @@ export function TripForm({
   extra?: React.ReactNode;
 }) {
   const [f, setF] = useState<TripFields>(initial);
+  const [baseline, setBaseline] = useState(() => JSON.stringify(initial));
+  const dirty = JSON.stringify(f) !== baseline;
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -114,7 +145,10 @@ export function TripForm({
         travelers: f.travelers.map((t) => t.trim()).filter(Boolean),
       });
       if (res && !res.ok) setError(res.error);
-      else if (res && res.ok) setSaved(true);
+      else if (res && res.ok) {
+        setSaved(true);
+        setBaseline(JSON.stringify(f));
+      }
     } catch (err) {
       // redirect() from a server action throws a special error that Next handles.
       if (err && typeof err === "object" && "digest" in err) throw err;
@@ -125,9 +159,12 @@ export function TripForm({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-      <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl">Trip</h2>
+    <form onSubmit={submit} className="flex flex-col" noValidate>
+      <Section
+        id="trip"
+        title="Trip"
+        description="Its name, the city for photo and map searches, and the dates. The days follow the dates."
+      >
         <label className={label}>
           Name
           <input
@@ -148,7 +185,7 @@ export function TripForm({
             maxLength={120}
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>
             First day
             <input
@@ -176,40 +213,45 @@ export function TripForm({
             {dayCount} day{dayCount === 1 ? "" : "s"} on the plan.
           </p>
         )}
-      </section>
+      </Section>
 
-      <fieldset className="panel flex flex-col gap-3 p-5">
-        <legend className="font-display float-left mb-1 w-full text-xl">Travellers</legend>
-        {f.travelers.map((t, i) => (
-          <div key={i} className="flex gap-2">
-            <input
-              className={input}
-              value={t}
-              aria-label={`Traveller ${i + 1}`}
-              maxLength={60}
-              onChange={(e) =>
-                set(
-                  "travelers",
-                  f.travelers.map((x, j) => (j === i ? e.target.value : x)),
-                )
-              }
-            />
-            <button
-              type="button"
-              disabled={f.travelers.length <= 1}
-              onClick={() =>
-                set(
-                  "travelers",
-                  f.travelers.filter((_, j) => j !== i),
-                )
-              }
-              aria-label={`Remove traveller ${i + 1}`}
-              className="btn w-11 shrink-0 px-0"
-            >
-              ✕
-            </button>
-          </div>
-        ))}
+      <Section
+        id="travellers"
+        title="Travellers"
+        description="Everyone who votes and shares the budget. Renaming keeps their votes; removing deletes them."
+      >
+        <div className="flex flex-col gap-2" role="group" aria-label="Travellers">
+          {f.travelers.map((t, i) => (
+            <div key={i} className="flex gap-2">
+              <input
+                className={input}
+                value={t}
+                aria-label={`Traveller ${i + 1}`}
+                maxLength={60}
+                onChange={(e) =>
+                  set(
+                    "travelers",
+                    f.travelers.map((x, j) => (j === i ? e.target.value : x)),
+                  )
+                }
+              />
+              <button
+                type="button"
+                disabled={f.travelers.length <= 1}
+                onClick={() =>
+                  set(
+                    "travelers",
+                    f.travelers.filter((_, j) => j !== i),
+                  )
+                }
+                aria-label={`Remove traveller ${i + 1}`}
+                className="btn w-12 shrink-0 px-0"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
         {f.travelers.length < 8 && (
           <button
             type="button"
@@ -219,13 +261,13 @@ export function TripForm({
             Add traveller
           </button>
         )}
-        <p className="text-xs text-muted">
-          Renaming a traveller keeps their votes. Removing one deletes their votes.
-        </p>
-      </fieldset>
+      </Section>
 
-      <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl">Hotel</h2>
+      <Section
+        id="hotel"
+        title="Hotel"
+        description="Each day on the map starts here. Search for the address to place it on the map."
+      >
         <label className={label}>
           Hotel name
           <input
@@ -256,12 +298,12 @@ export function TripForm({
             maxLength={300}
           />
         </label>
-        <p className="text-xs text-muted" aria-live="polite">
+        <p className="-mt-2 text-xs text-muted" aria-live="polite">
           {f.hotel_lat !== null && f.hotel_lng !== null
-            ? `Map position ${Number(f.hotel_lat).toFixed(5)}, ${Number(f.hotel_lng).toFixed(5)}. Each day starts here.`
-            : "No map position yet: search for the address so each day can start at the hotel."}
+            ? `On the map at ${Number(f.hotel_lat).toFixed(5)}, ${Number(f.hotel_lng).toFixed(5)}.`
+            : "Not on the map yet: search for the address above."}
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>
             Check-in
             <input
@@ -286,28 +328,36 @@ export function TripForm({
         <label className={label}>
           Hotel notes
           <textarea
-            className="field min-h-16"
+            className="field min-h-20"
             value={f.hotel_notes ?? ""}
             onChange={(e) => set("hotel_notes", e.target.value)}
             maxLength={1000}
           />
         </label>
+      </Section>
+
+      <Section
+        id="flights"
+        title="Flights"
+        description="The flights themselves (times, airports, booking) are added in the trip's Travel tab. Notes for both flights go here."
+      >
         <label className={label}>
           Flight notes
-          <span className="text-xs font-normal text-muted">
-            Bags, seats and the like. The flights themselves are in the Travel tab.
-          </span>
           <textarea
-            className="field min-h-16"
+            className="field min-h-20"
             value={f.flights ?? ""}
             onChange={(e) => set("flights", e.target.value)}
             maxLength={2000}
+            placeholder="e.g. 1 free carry-on each; checked bag costs extra"
           />
         </label>
-      </section>
+      </Section>
 
-      <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl">Money</h2>
+      <Section
+        id="money"
+        title="Money"
+        description="The rates turn dollars and pounds into euros. The buffer is added on top of everything; meals are per person per day."
+      >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Num
             key={`usd-${ratesKey}`}
@@ -350,24 +400,32 @@ export function TripForm({
           Rates are your own assumptions; change them any time. Today’s rate is the European Central
           Bank’s; a card usually charges a little more.
         </p>
-      </section>
+      </Section>
 
       {extra}
 
-      {error && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      )}
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy} className="btn btn-primary h-12 px-6">
-          {busy ? "Saving…" : submitLabel}
-        </button>
-        {saved && (
-          <span role="status" className="text-sm text-good">
-            Saved.
-          </span>
-        )}
+      {/* Stays in view while the form is on screen, so the save is never out of sight. */}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-2 border-t border-line bg-page px-4 py-3 sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <p className="mr-auto text-sm" aria-live="polite">
+            {error ? (
+              <span role="alert" className="text-bad">
+                {error}
+              </span>
+            ) : saved && !dirty ? (
+              <span role="status" className="text-good">
+                Saved.
+              </span>
+            ) : dirty ? (
+              <span className="text-ink-2">You have unsaved changes.</span>
+            ) : (
+              <span className="text-muted">No changes.</span>
+            )}
+          </p>
+          <button type="submit" disabled={busy} className="btn btn-primary px-6">
+            {busy ? "Saving…" : submitLabel}
+          </button>
+        </div>
       </div>
     </form>
   );
