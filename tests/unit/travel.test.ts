@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Place } from "@/lib/trip";
+import { airportOf } from "@/lib/airports";
 import {
+  arrivalDate,
+  beAtAirport,
+  dayTransfers,
+  transitUrl,
   checklistProgress,
   coverPlace,
   daysBetween,
@@ -77,5 +82,50 @@ describe("cover and checklist", () => {
       ["arrival", 1, 1],
       ["return", 0, 0],
     ]);
+  });
+});
+
+describe("airport transfers", () => {
+  const outbound = { id: "out", leg: "outbound", flight_date: "2027-02-06", arrive_day_offset: 0 };
+  const home = { id: "home", leg: "return", flight_date: "2027-02-13", arrive_day_offset: 1 };
+  const trip = { id: "trip", leg: "other", flight_date: "2027-02-09", arrive_day_offset: 0 };
+
+  it("knows the day a flight lands", () => {
+    expect(arrivalDate(home)).toBe("2027-02-14");
+    expect(arrivalDate({ flight_date: "2027-12-31", arrive_day_offset: 1 })).toBe("2028-01-01");
+  });
+
+  it("goes airport to hotel when the flight out lands, hotel to airport for the flight home", () => {
+    const f = [outbound, home, trip];
+    const ids = (d: string) => {
+      const t = dayTransfers(f, d);
+      return [t.arrive.map((x) => x.id), t.leave.map((x) => x.id)];
+    };
+    expect(ids("2027-02-06")).toEqual([["out"], []]);
+    expect(ids("2027-02-13")).toEqual([[], ["home"]]);
+    // The flight home lands at home, not at the hotel.
+    expect(ids("2027-02-14")).toEqual([[], []]);
+    // A flight during the trip needs both.
+    expect(ids("2027-02-09")).toEqual([["trip"], ["trip"]]);
+  });
+
+  it("says when to be at the airport", () => {
+    expect(beAtAirport({ leg: "return", depart_time: "23:05:00" })).toEqual({
+      time: "20:05",
+      hours: 3,
+    });
+    expect(beAtAirport({ leg: "other", depart_time: "09:15" })).toEqual({
+      time: "07:15",
+      hours: 2,
+    });
+    expect(beAtAirport({ leg: "return", depart_time: "01:30" }).time).toBe("22:30");
+  });
+
+  it("links to public transport directions and knows the main airports", () => {
+    expect(transitUrl("EWR Newark", "150 W 48th St")).toBe(
+      "https://www.google.com/maps/dir/?api=1&origin=EWR+Newark&destination=150+W+48th+St&travelmode=transit",
+    );
+    expect(airportOf("ewr")?.name).toBe("Newark Liberty International");
+    expect(airportOf("XYZ")).toBeNull();
   });
 });

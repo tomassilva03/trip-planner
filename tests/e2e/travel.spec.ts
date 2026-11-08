@@ -104,4 +104,32 @@ test.describe("overview and travel", () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByTestId("flight")).toHaveCount(2);
   });
+
+  test("the first and last days show the way from and to the airport", async ({ page }) => {
+    await openNewYork(page);
+    await show(page, "Days & map");
+    const tab = (label: string) =>
+      page
+        .getByRole("tablist", { name: "Days" })
+        .getByRole("tab", { name: new RegExp(`^${label}`) });
+
+    await tab("Sat 6").click();
+    const arrive = page.getByTestId("transfer");
+    await expect(arrive).toHaveCount(1);
+    await expect(arrive).toContainText("Arriving at EWR");
+    await expect(arrive).toContainText("lands at 15:40");
+    await expect(
+      arrive.getByRole("link", { name: "Directions from EWR to the hotel" }),
+    ).toHaveAttribute("href", /travelmode=transit/);
+    await expect(arrive).toContainText("AirTrain and NJ Transit from Newark to Penn Station");
+
+    await tab("Sun 7").click();
+    await expect(page.getByTestId("transfer")).toHaveCount(0);
+
+    await tab("Sat 13").click();
+    const leave = page.getByTestId("transfer");
+    await expect(leave).toContainText("Going to EWR");
+    await expect(leave).toContainText("be at the airport by 20:05");
+    await expect(leave).toContainText("Check out by 11:00 and leave the bags at the hotel");
+  });
 });

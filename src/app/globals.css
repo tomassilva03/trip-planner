@@ -386,6 +386,16 @@ input[type="checkbox"] {
   background: var(--text);
   color: var(--page);
 }
+.map-airport {
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--text);
+  padding: 1px 6px;
+  font: 600 12px/1.4 var(--font-sans);
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
 .map-leg-tag {
   background: var(--surface);
   color: var(--text);

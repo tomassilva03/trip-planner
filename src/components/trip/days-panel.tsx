@@ -21,7 +21,10 @@ import type { Route } from "@/app/api/routes/route";
 import { kmText, usd } from "@/lib/format";
 import { dayLegs, dayWarnings, googleDayUrl, hotelPoint, isMapped, type Leg } from "@/lib/geo";
 import { dayLabel, dayLabelLong, effectivePrice, type Place } from "@/lib/trip";
-import { DayMap, type MapStop } from "./day-map";
+import { airportOf } from "@/lib/airports";
+import { dayTransfers } from "@/lib/travel";
+import { DayMap, type MapStop, type MapTransfer } from "./day-map";
+import { TransferCard } from "./transfer-card";
 import { SaveMapButton } from "./save-map-button";
 import type { TripState } from "./use-trip-state";
 
@@ -243,6 +246,23 @@ export function DaysPanel({ state }: { state: TripState }) {
   const warnings = dayWarnings(stops, freeDays);
   const gUrl = googleDayUrl(trip, stops, legs);
 
+  // Travel days: from the airport to the hotel, and from the hotel to the airport.
+  const transfers = dayTransfers(data.flights, day);
+  const mapTransfers: MapTransfer[] = useMemo(
+    () =>
+      hotel
+        ? [
+            ...transfers.arrive.map((f) => ({ code: f.to_code, label: `from ${f.to_code}` })),
+            ...transfers.leave.map((f) => ({ code: f.from_code, label: `to ${f.from_code}` })),
+          ].flatMap((t) => {
+            const a = airportOf(t.code);
+            return a ? [{ ...t, airport: a.at, hotel }] : [];
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hotel?.[0], hotel?.[1], data.flights, day],
+  );
+
   // Leg into each mapped stop, in order.
   const legFor = new Map<string, Leg>();
   {
@@ -350,12 +370,13 @@ export function DaysPanel({ state }: { state: TripState }) {
           stops={mapStops}
           legs={legs}
           routes={routes}
-          label={mapLabel}
+          label={mapLabel + mapTransfers.map((t) => `, and the way ${t.label} airport`).join("")}
+          transfers={mapTransfers}
         />
         <p className="mt-2 text-xs leading-relaxed text-ink-2">
           Positions are approximate. Lines go from the hotel through the stops in order: solid lines
-          are walking routes, dashed lines are long legs where the subway is likely. Use two fingers
-          (or Ctrl + scroll) to move the map.
+          are walking routes, dashed lines are long legs where the subway is likely, dotted lines go
+          to and from the airport. Use two fingers (or Ctrl + scroll) to move the map.
         </p>
 
         <SaveMapButton
@@ -367,6 +388,11 @@ export function DaysPanel({ state }: { state: TripState }) {
       </div>
 
       <div className="lg:col-start-1 lg:row-start-2">
+        {transfers.arrive.map((f) => (
+          <div key={f.id} className="mt-4">
+            <TransferCard state={state} flight={f} kind="arrive" />
+          </div>
+        ))}
         {stops.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-axis p-6 text-center text-ink-2">
             Nothing planned for this day yet. Add places with the day buttons on each card.
@@ -415,6 +441,11 @@ export function DaysPanel({ state }: { state: TripState }) {
           </DndContext>
         )}
 
+        {transfers.leave.map((f) => (
+          <div key={f.id} className="mt-4">
+            <TransferCard state={state} flight={f} kind="leave" />
+          </div>
+        ))}
         {gUrl && (
           <a
             className="btn mt-4 h-auto min-h-11 w-full py-2 text-center whitespace-normal"

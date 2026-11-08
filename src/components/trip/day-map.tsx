@@ -10,8 +10,12 @@ export type MapStop = { id: string; name: string; n: number; at: LatLng };
 const STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty";
 const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
 
+/** The leg between an airport and the hotel on a travel day. */
+export type MapTransfer = { airport: LatLng; code: string; hotel: LatLng; label: string };
+
 type Props = {
   hotel: { at: LatLng; name: string } | null;
+  transfers?: MapTransfer[];
   stops: MapStop[];
   legs: Leg[];
   routes: Record<string, Route | null>;
@@ -52,13 +56,19 @@ function lineFeatures(legs: Leg[], routes: Props["routes"], long: boolean) {
 }
 
 /** The day's map: real tiles, numbered stops, walking routes and dashed subway legs. */
-export function DayMap({ hotel, stops, legs, routes, label }: Props) {
+const NO_TRANSFERS: MapTransfer[] = [];
+
+export function DayMap({ hotel, stops, legs, routes, label, transfers = NO_TRANSFERS }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<MlMarker[]>([]);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const fitKey = JSON.stringify([hotel?.at, stops.map((s) => s.at)]);
+  const fitKey = JSON.stringify([
+    hotel?.at,
+    stops.map((s) => s.at),
+    transfers.map((t) => t.airport),
+  ]);
 
   // Create the map once.
   useEffect(() => {
@@ -87,6 +97,19 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
           const empty = { type: "FeatureCollection" as const, features: [] };
           m!.addSource("walk", { type: "geojson", data: empty });
           m!.addSource("long", { type: "geojson", data: empty });
+          m!.addSource("transfer", { type: "geojson", data: empty });
+          m!.addLayer({
+            id: "transfer",
+            type: "line",
+            source: "transfer",
+            layout: { "line-cap": "round" },
+            paint: {
+              "line-color": cssVar("--text", "#1d2125"),
+              "line-width": 3,
+              "line-opacity": 0.75,
+              "line-dasharray": [0.5, 2],
+            },
+          });
           m!.addLayer({
             id: "walk",
             type: "line",
@@ -151,6 +174,24 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
             .addTo(m),
         );
       });
+      transfers.forEach((t) => {
+        const pin = document.createElement("div");
+        pin.className = "map-airport";
+        pin.textContent = t.code;
+        pin.title = t.label;
+        pin.setAttribute("aria-hidden", "true");
+        markers.current.push(
+          new ml.Marker({ element: pin }).setLngLat([t.airport[1], t.airport[0]]).addTo(m),
+        );
+        const tag = document.createElement("div");
+        tag.className = "map-leg-tag";
+        tag.textContent = t.label;
+        markers.current.push(
+          new ml.Marker({ element: tag })
+            .setLngLat([(t.airport[1] + t.hotel[1]) / 2, (t.airport[0] + t.hotel[0]) / 2])
+            .addTo(m),
+        );
+      });
       legs
         .filter((l) => l.long)
         .forEach((l) => {
@@ -168,16 +209,35 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
     const long = m.getSource("long") as { setData?: (d: unknown) => void } | undefined;
     walk?.setData?.(lineFeatures(legs, routes, false));
     long?.setData?.(lineFeatures(legs, routes, true));
+    const transfer = m.getSource("transfer") as { setData?: (d: unknown) => void } | undefined;
+    transfer?.setData?.({
+      type: "FeatureCollection",
+      features: transfers.map((t) => ({
+        type: "Feature",
+        properties: {},
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [t.airport[1], t.airport[0]],
+            [t.hotel[1], t.hotel[0]],
+          ],
+        },
+      })),
+    });
     return () => {
       alive = false;
     };
-  }, [ready, hotel, stops, legs, routes]);
+  }, [ready, hotel, stops, legs, routes, transfers]);
 
   // Fit to the day's points when they change.
   const fit = () => {
     const m = map.current;
     if (!m) return;
-    const pts: LatLng[] = [...(hotel ? [hotel.at] : []), ...stops.map((s) => s.at)];
+    const pts: LatLng[] = [
+      ...(hotel ? [hotel.at] : []),
+      ...stops.map((s) => s.at),
+      ...transfers.map((t) => t.airport),
+    ];
     if (!pts.length) return;
     const lats = pts.map((p) => p[0]);
     const lngs = pts.map((p) => p[1]);

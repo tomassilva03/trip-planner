@@ -92,3 +92,41 @@ export function checklistProgress(items: Pick<ChecklistItem, "stage" | "done">[]
     return { ...s, done: of.filter((i) => i.done).length, total: of.length };
   });
 }
+
+/** The local date a flight lands (its date plus the arrival day offset). */
+export function arrivalDate(f: Pick<FlightRow, "flight_date" | "arrive_day_offset">): string {
+  const d = new Date(`${f.flight_date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + f.arrive_day_offset);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Airport transfers on a day: flights that land there and go on to the hotel (not the flight
+ * home), and flights that leave from there after the hotel (not the flight out from home).
+ */
+export function dayTransfers<
+  T extends Pick<FlightRow, "leg" | "flight_date" | "arrive_day_offset">,
+>(flights: T[], day: string) {
+  return {
+    arrive: flights.filter((f) => f.leg !== "return" && arrivalDate(f) === day),
+    leave: flights.filter((f) => f.leg !== "outbound" && f.flight_date === day),
+  };
+}
+
+/** When to be at the airport: 3 hours before the flight out or home, 2 before another flight. */
+export function beAtAirport(f: Pick<FlightRow, "leg" | "depart_time">): {
+  time: string;
+  hours: number;
+} {
+  const hours = f.leg === "other" ? 2 : 3;
+  const [h, m] = f.depart_time.split(":").map(Number);
+  const mins = (((h * 60 + m - hours * 60) % 1440) + 1440) % 1440;
+  const time = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  return { time, hours };
+}
+
+/** Google Maps directions by public transport between two places (names or addresses). */
+export function transitUrl(origin: string, destination: string): string {
+  const p = new URLSearchParams({ api: "1", origin, destination, travelmode: "transit" });
+  return `https://www.google.com/maps/dir/?${p}`;
+}
