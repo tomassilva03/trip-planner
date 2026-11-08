@@ -4,6 +4,7 @@ import type { BudgetLine } from "@/lib/budget";
 import { RatesButton } from "@/components/rates-button";
 import { eur, eurCents, money } from "@/lib/format";
 import { dayLabel } from "@/lib/trip";
+import { DownloadSheet } from "./download-sheet";
 import { NumberField } from "./number-field";
 import type { TripState } from "./use-trip-state";
 
@@ -117,6 +118,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
           USD and GBP are converted at the rates above, which are assumptions. Check them before
           booking.
         </p>
+        <DownloadSheet state={state} />
       </div>
 
       <div className="lg:col-start-1 lg:row-start-2 lg:mt-5">

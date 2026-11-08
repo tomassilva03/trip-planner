@@ -25,6 +25,7 @@ import { airportOf } from "@/lib/airports";
 import { dayTransfers } from "@/lib/travel";
 import { DayMap, type MapStop, type MapTransfer } from "./day-map";
 import { TransferCard } from "./transfer-card";
+import { DownloadSheet } from "./download-sheet";
 import { SaveMapButton } from "./save-map-button";
 import type { TripState } from "./use-trip-state";
 
@@ -470,6 +471,9 @@ export function DaysPanel({ state }: { state: TripState }) {
             Open this day in Google Maps for real directions
           </a>
         )}
+        <div className="mt-3">
+          <DownloadSheet state={state} />
+        </div>
       </div>
     </div>
   );

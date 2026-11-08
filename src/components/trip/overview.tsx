@@ -6,6 +6,7 @@ import { eur } from "@/lib/format";
 import { checklistProgress, nextFlight, todayIn } from "@/lib/travel";
 import { dayLabel, type Place } from "@/lib/trip";
 import { BoardingPass } from "./boarding-pass";
+import { DownloadSheet } from "./download-sheet";
 import type { View } from "./trip-app";
 import { HotelCard } from "./travel-view";
 import type { TripState } from "./use-trip-state";
@@ -127,7 +128,10 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
           <h2 id="dbd-title" className="font-display text-[1.5rem] leading-tight">
             Day by day
           </h2>
-          <Go to="days" label="Open the map" onGo={onGo} />
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Go to="days" label="Open the map" onGo={onGo} />
+            <DownloadSheet state={state} className="btn btn-sm" />
+          </span>
         </div>
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {data.days.map((d) => {
