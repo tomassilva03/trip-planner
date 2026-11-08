@@ -110,3 +110,21 @@ export async function setPriceOverride(input: z.infer<typeof PriceInput>): Promi
       .eq("id", parsed.data.placeId),
   );
 }
+
+const RatesInput = z.object({
+  tripId: uuid,
+  usd_to_eur: z.number().finite().gt(0).max(10).optional(),
+  gbp_to_eur: z.number().finite().gt(0).max(10).optional(),
+  food_usd_per_person_day: z.number().finite().min(0).max(10_000).optional(),
+  buffer_pct: z.number().finite().min(0).max(100).optional(),
+});
+
+/** Currency rates, meals per day and buffer: the numbers the budget depends on. */
+export async function updateTripNumbers(input: z.infer<typeof RatesInput>): Promise<ActionResult> {
+  const parsed = RatesInput.safeParse(input);
+  if (!parsed.success) return fail("Check the numbers: rates above 0, buffer 0 to 100");
+  const { tripId, ...patch } = parsed.data;
+  if (!Object.keys(patch).length) return { ok: true };
+  const db = await session();
+  return done(await db.from("trips").update(patch).eq("id", tripId));
+}
