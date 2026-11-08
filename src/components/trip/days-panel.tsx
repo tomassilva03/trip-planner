@@ -133,7 +133,7 @@ function SortableStop({
     id: place.id,
   });
   const btn =
-    "flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 hover:bg-grid hover:text-ink disabled:opacity-25 disabled:hover:bg-transparent";
+    "flex h-11 w-11 items-center justify-center rounded-[10px] text-ink-2 hover:bg-grid hover:text-ink disabled:opacity-25 disabled:hover:bg-transparent";
   return (
     <li
       ref={setNodeRef}
@@ -154,7 +154,7 @@ function SortableStop({
           className="relative flex h-11 w-10 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
         >
           {badge ? (
-            <span className="font-display flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-surface bg-accent text-sm font-bold text-on-accent shadow-sm">
+            <span className="font-display flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-surface bg-accent text-sm text-on-accent shadow-sm">
               {badge}
             </span>
           ) : (
@@ -163,7 +163,7 @@ function SortableStop({
         </button>
       </span>
       <div className="min-w-0 py-2.5">
-        <div className="text-sm leading-snug font-semibold">{place.name}</div>
+        <div className="text-sm leading-snug font-medium">{place.name}</div>
         <div className="mt-0.5 text-xs leading-snug text-ink-2">{sub}</div>
       </div>
       <div className="flex">
@@ -300,14 +300,12 @@ export function DaysPanel({ state }: { state: TripState }) {
               onClick={() => setDay(d)}
               className={`rounded-xl border px-1 pt-1.5 pb-1 text-center leading-tight transition-colors ${
                 on
-                  ? "border-transparent bg-accent text-on-accent shadow-card"
-                  : "border-line bg-surface text-ink hover:border-accent"
+                  ? "border-ink bg-ink text-page"
+                  : "border-line bg-surface text-ink hover:border-[var(--border-strong)]"
               }`}
             >
-              <span className="font-display block text-[1.0625rem] font-semibold">
-                {dayLabel(d)}
-              </span>
-              <small className={`block text-xs ${on ? "" : "text-ink-2"}`}>
+              <span className="font-display block text-[1.0625rem]">{dayLabel(d)}</span>
+              <small className={`block text-xs ${on ? "" : "text-muted"}`}>
                 {c} stop{c === 1 ? "" : "s"}
               </small>
             </button>
@@ -316,23 +314,21 @@ export function DaysPanel({ state }: { state: TripState }) {
       </div>
 
       <div className="mb-3" data-testid="day-summary">
-        <h2 className="font-display text-[1.5rem] leading-tight font-semibold">
-          {dayLabelLong(day)}
-        </h2>
+        <h2 className="font-display text-[1.5rem] leading-tight">{dayLabelLong(day)}</h2>
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-2">
           <span>
-            <b className="font-semibold text-ink">{stops.length}</b> stop
+            <b className="font-medium text-ink">{stops.length}</b> stop
             {stops.length === 1 ? "" : "s"}
           </span>
           {legs.length > 0 && (
             <span>
-              About <b className="font-semibold text-ink">{kmText(walkKm)}</b>{" "}
+              About <b className="font-medium text-ink">{kmText(walkKm)}</b>{" "}
               {allRouted ? "walking" : "in straight lines"}
               {longKm > 0 && ` + ${kmText(longKm)} by subway`}
             </span>
           )}
           <span>
-            <b className="font-semibold text-ink">{usd(cost)}</b> per person
+            <b className="font-medium text-ink">{usd(cost)}</b> per person
             {missing ? ` + ${missing} unpriced` : ""}
           </span>
         </p>
@@ -380,14 +376,12 @@ export function DaysPanel({ state }: { state: TripState }) {
             <li className="grid grid-cols-[40px_1fr] items-center gap-x-2.5">
               <span className="relative flex items-center justify-center self-stretch">
                 <Segment kind={lineKind[0] ?? "none"} half="bottom" />
-                <span className="font-display relative flex h-7 w-7 items-center justify-center rounded-lg border-[3px] border-surface bg-ink text-sm font-bold text-page shadow-sm">
+                <span className="font-display relative flex h-7 w-7 items-center justify-center rounded-lg border-[3px] border-surface bg-ink text-sm text-page shadow-sm">
                   H
                 </span>
               </span>
               <div className="py-2.5">
-                <div className="text-sm leading-snug font-semibold">
-                  {trip.hotel_name ?? "Hotel"}
-                </div>
+                <div className="text-sm leading-snug font-medium">{trip.hotel_name ?? "Hotel"}</div>
                 <div className="mt-0.5 text-xs text-ink-2">
                   {hotel ? "Start of the day" : "No hotel location set"}
                 </div>

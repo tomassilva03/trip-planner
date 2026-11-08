@@ -13,7 +13,7 @@ export function NewTripForm({ trips }: { trips: { id: string; name: string }[] }
       extra={
         trips.length > 0 && (
           <section className="panel flex flex-col gap-4 p-5">
-            <h2 className="font-display text-xl font-semibold">Budget</h2>
+            <h2 className="font-display text-xl">Budget</h2>
             <label className="field-label">
               Start from a copy of another trip’s budget items
               <select

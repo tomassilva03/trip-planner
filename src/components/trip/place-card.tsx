@@ -73,7 +73,7 @@ function PriceInput({
           if (e.key === "Escape") setDraft(null);
         }}
         aria-label={`Price per person in dollars for ${place.name}`}
-        className="field h-9 w-[4.5rem] px-2 text-right text-sm num"
+        className="field num h-11 w-[4.75rem] px-2.5 text-right"
       />
     </label>
   );
@@ -101,7 +101,7 @@ function PlaceCardInner({
   ].filter(Boolean) as string[];
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-card ${
+      className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${
         plannedDay ? "border-accent ring-1 ring-accent" : "border-line"
       }`}
       style={{ ["--c" as string]: categoryColor(place.category) }}
@@ -132,15 +132,12 @@ function PlaceCardInner({
             <CategoryIcon category={place.category} size={52} />
           )}
           {plannedDay && (
-            <span className="font-display absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-accent py-0.5 pr-2.5 pl-1.5 text-sm font-semibold text-on-accent shadow">
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full border-2 border-current"
-              />
+            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pr-3 pl-2 text-[0.8125rem] font-medium text-ink shadow">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
               {dayLabel(plannedDay)}
             </span>
           )}
-          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-xs font-medium text-ink shadow">
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink shadow">
             <span className="text-[var(--c)]">
               <CategoryIcon category={place.category} size={13} />
             </span>
@@ -148,7 +145,7 @@ function PlaceCardInner({
           </span>
         </div>
         {place.photo_url && place.photo_credit && (
-          <figcaption className="truncate border-b border-grid px-3.5 py-1 text-[0.6875rem] text-muted">
+          <figcaption className="truncate border-b border-grid px-3.5 py-1 text-xs text-muted">
             {place.photo_source_url ? (
               <a
                 href={place.photo_source_url}
@@ -166,13 +163,11 @@ function PlaceCardInner({
         )}
       </figure>
 
-      <div className="flex flex-1 flex-col gap-3 p-3.5 pt-3">
+      <div className="flex flex-1 flex-col gap-3.5 p-4">
         <div>
-          <h3 className="font-display text-[1.3125rem] leading-tight font-semibold">
-            {place.name}
-          </h3>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-            <span className={price === null ? "text-ink-2 italic" : "font-semibold text-ink"}>
+          <h3 className="font-display text-[1.25rem] leading-tight">{place.name}</h3>
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.9375rem]">
+            <span className={price === null ? "text-ink-2 italic" : "font-medium text-ink"}>
               {priceText(price)}
             </span>
             {notes.map((n) => (
@@ -185,15 +180,13 @@ function PlaceCardInner({
             ))}
           </p>
         </div>
-        {place.description && (
-          <p className="text-sm leading-relaxed text-ink-2">{place.description}</p>
-        )}
+        {place.description && <p className="leading-relaxed text-ink-2">{place.description}</p>}
         {place.cost_note && (
           <p className="border-l-2 border-axis pl-2 text-xs text-muted">{place.cost_note}</p>
         )}
 
         <div
-          className="flex flex-wrap gap-1"
+          className="flex flex-wrap gap-1.5"
           role="group"
           aria-label={`Plan day for ${place.name}`}
         >
@@ -208,10 +201,10 @@ function PlaceCardInner({
                 disabled={!allowed}
                 aria-label={`${on ? "Remove from" : "Add to"} ${dayLabel(d)}`}
                 onClick={() => onAssign(place.id, d)}
-                className={`font-display min-h-9 min-w-[3.25rem] rounded-lg border px-2 text-sm disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
+                className={`num min-h-11 min-w-[3.5rem] rounded-[10px] border px-2 text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
                   on
-                    ? "border-transparent bg-accent font-semibold text-on-accent"
-                    : "border-line bg-surface text-ink-2 hover:border-accent hover:text-ink"
+                    ? "border-ink bg-ink font-medium text-page"
+                    : "border-line bg-surface text-ink-2 hover:border-[var(--border-strong)] hover:text-ink"
                 }`}
               >
                 {dayLabel(d)}
@@ -229,9 +222,9 @@ function PlaceCardInner({
                 type="button"
                 onClick={() => onVote(place.id, t)}
                 aria-label={`${t} vote for ${place.name}: ${v ? VOTE_TEXT[v] : "none"}`}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${VOTE_STYLE[v]}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[0.9375rem] ${VOTE_STYLE[v]}`}
               >
-                {t} <b className="font-semibold">{VOTE_TEXT[v]}</b>
+                {t} <b className="font-medium">{VOTE_TEXT[v]}</b>
                 {VOTE_MARK[v] && (
                   <span aria-hidden="true" className="text-xs">
                     {VOTE_MARK[v]}
@@ -240,7 +233,7 @@ function PlaceCardInner({
               </button>
             );
           })}
-          {allYes && <span className="text-sm font-semibold text-good">✓ Both yes</span>}
+          {allYes && <span className="text-sm font-medium text-good">✓ Both yes</span>}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-grid pt-3 text-sm">

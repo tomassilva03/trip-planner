@@ -12,7 +12,9 @@ export default async function Home() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <RouteMark className="mb-3 h-5 w-[60px]" />
-          <h1 className="font-display text-[2.5rem] leading-none font-semibold">Trips</h1>
+          <h1 data-enter className="font-display text-[2.5rem] leading-none">
+            Trips
+          </h1>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/trips/new" className="btn btn-primary btn-sm">
@@ -33,18 +35,16 @@ export default async function Home() {
               <li key={t.id}>
                 <Link
                   href={`/trips/${t.id}`}
-                  className="panel group grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-3 p-5 transition-colors hover:border-accent"
+                  className="panel card-link group grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-3 p-5 transition-colors hover:border-accent"
                 >
                   <span className="min-w-0">
-                    <span className="font-display block text-2xl leading-tight font-semibold group-hover:text-accent-ink">
-                      {t.name}
-                    </span>
+                    <span className="font-display block text-2xl leading-tight">{t.name}</span>
                     <span className="mt-1 block text-[0.9375rem] text-ink-2">
                       {dateRangeText(t.start_date, t.end_date)}
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="font-display block text-2xl leading-tight font-semibold">
+                    <span className="font-display block text-2xl leading-tight">
                       {eur(t.total)}
                     </span>
                     <span className="block text-sm text-ink-2">estimated total</span>

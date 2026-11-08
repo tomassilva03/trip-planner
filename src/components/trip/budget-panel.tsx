@@ -16,7 +16,7 @@ function Row({ line }: { line: BudgetLine }) {
         {line.day && <span className="text-xs text-ink-2"> ({dayLabel(line.day)})</span>}
         {line.kind !== "activity" && (
           <span
-            className={`ml-1.5 inline-block rounded-full border px-1.5 text-[0.6875rem] leading-[1.125rem] font-medium whitespace-nowrap ${
+            className={`ml-1.5 inline-block rounded-full border px-1.5 text-xs leading-[1.125rem] font-medium whitespace-nowrap ${
               line.checked
                 ? "border-good bg-[color-mix(in_srgb,var(--good)_10%,var(--surface))] text-good"
                 : "border-dashed border-axis text-ink-2"
@@ -26,7 +26,7 @@ function Row({ line }: { line: BudgetLine }) {
           </span>
         )}
       </td>
-      <td className="font-display py-2 pr-2 text-right text-[0.9375rem] whitespace-nowrap text-ink-2">
+      <td className="py-2 pr-2 text-right font-mono text-[0.8125rem] whitespace-nowrap text-ink-2">
         {money(line.unit, line.currency)} × {Number(line.qty.toFixed(2))}
       </td>
       <td className="py-2 text-right font-medium whitespace-nowrap tabular-nums">
@@ -47,8 +47,8 @@ export function BudgetPanel({ state }: { state: TripState }) {
 
   return (
     <section aria-label="Budget">
-      <h2 className="font-display text-[1.5rem] leading-tight font-semibold">Budget for {who}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-ink-2">
+      <h2 className="font-display text-[1.5rem] leading-tight">Budget for {who}</h2>
+      <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
         Estimates in euros. Items marked “quoted” are real prices; the rest are estimates.
         Activities follow what is on the plan, at the price on each card, for {people}{" "}
         {people === 1 ? "person" : "people"}.
@@ -106,7 +106,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
           <tr>
             <th
               colSpan={3}
-              className="font-display border-b border-axis pt-5 pb-1 text-left text-[1.0625rem] font-semibold"
+              className="font-display border-b border-axis pt-5 pb-1 text-left text-[1.0625rem]"
             >
               Activities on the plan
             </th>
@@ -121,11 +121,9 @@ export function BudgetPanel({ state }: { state: TripState }) {
             </tr>
           )}
           <tr className="border-b border-grid">
-            <th className="pt-4 pb-2 text-left font-semibold">Subtotal</th>
+            <th className="pt-4 pb-2 text-left font-medium">Subtotal</th>
             <td />
-            <td className="font-display pt-4 pb-2 text-right text-base font-semibold">
-              {eur(b.subtotal)}
-            </td>
+            <td className="font-display pt-4 pb-2 text-right text-base">{eur(b.subtotal)}</td>
           </tr>
           <tr className="border-b border-grid">
             <td className="py-2 text-ink-2">Buffer ({Number(t.buffer_pct)}%)</td>
@@ -133,24 +131,24 @@ export function BudgetPanel({ state }: { state: TripState }) {
             <td className="font-display py-2 text-right text-[0.9375rem]">{eur(b.buffer)}</td>
           </tr>
           <tr className="border-t-2 border-ink">
-            <td className="font-display pt-2.5 text-[1.25rem] font-semibold">Total</td>
+            <td className="font-display pt-2.5 text-[1.25rem]">Total</td>
             <td className="pt-2.5 pr-3 text-right align-middle text-xs whitespace-nowrap text-ink-2 tabular-nums">
               {eurCents(b.total)}
             </td>
             <td
-              className="font-display pt-2.5 text-right text-[1.5rem] leading-tight font-semibold text-accent-ink"
+              className="font-display pt-2.5 text-right text-[1.625rem] leading-tight"
               data-testid="budget-total"
             >
               {eur(b.total)}
             </td>
           </tr>
           <tr>
-            <td className="font-display pb-1 text-[1.125rem] font-semibold">Each</td>
+            <td className="font-display pb-1 text-[1.125rem]">Each</td>
             <td className="pr-3 pb-1 text-right text-xs whitespace-nowrap text-ink-2 tabular-nums">
               {eurCents(b.perPerson)}
             </td>
             <td
-              className="font-display pb-1 text-right text-[1.25rem] leading-tight font-semibold"
+              className="font-display pb-1 text-right text-[1.25rem] leading-tight"
               data-testid="budget-each"
             >
               {eur(b.perPerson)}

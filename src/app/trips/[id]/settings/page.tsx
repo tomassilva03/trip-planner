@@ -25,7 +25,7 @@ export default async function SettingsPage({ params }: Props) {
           ← Back to {trip.name}
         </Link>
       </p>
-      <h1 className="font-display mb-8 text-[2.25rem] leading-none font-semibold">Trip settings</h1>
+      <h1 className="font-display mb-8 text-[2.25rem] leading-none">Trip settings</h1>
       <SettingsForm
         trip={{
           ...trip,

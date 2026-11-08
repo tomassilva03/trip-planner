@@ -10,7 +10,7 @@ import {
 import { TripForm } from "@/components/trip-form";
 import type { BudgetItemRow, TripRow } from "@/lib/trip";
 
-const input = "field h-10 px-2.5";
+const input = "field h-11 px-2.5";
 
 function ItemRow({
   item,
@@ -162,7 +162,7 @@ function ItemRow({
                 type="button"
                 onClick={save}
                 disabled={!dirty || state === "saving"}
-                className="btn btn-sm font-semibold"
+                className="btn btn-sm font-medium"
               >
                 {state === "saving" ? "Saving…" : "Save item"}
               </button>
@@ -234,7 +234,7 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
       />
 
       <section aria-labelledby="budget-items-title" className="panel p-5">
-        <h2 id="budget-items-title" className="font-display text-xl font-semibold">
+        <h2 id="budget-items-title" className="font-display text-xl">
           Budget items
         </h2>
         <p className="mt-1 text-xs text-muted">
@@ -259,7 +259,7 @@ export function SettingsForm({ trip, items }: { trip: TripRow; items: BudgetItem
         className="rounded-2xl border border-[color-mix(in_srgb,var(--bad)_45%,transparent)] p-5"
         aria-labelledby="danger-title"
       >
-        <h2 id="danger-title" className="font-display text-xl font-semibold">
+        <h2 id="danger-title" className="font-display text-xl">
           Delete this trip
         </h2>
         {confirmTrip ? (

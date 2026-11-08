@@ -163,7 +163,7 @@ export function PlaceForm({
     >
       {confirmDelete && existing ? (
         <div className="flex flex-col gap-4 p-5" role="alertdialog" aria-labelledby="del-title">
-          <h2 id="del-title" className="font-display text-2xl font-semibold">
+          <h2 id="del-title" className="font-display text-2xl">
             Delete {existing.name}?
           </h2>
           <p className="text-sm text-ink-2">
@@ -182,14 +182,14 @@ export function PlaceForm({
       ) : (
         <form onSubmit={save} className="flex flex-col gap-4 p-5" noValidate>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="place-form-title" className="font-display text-2xl font-semibold">
+            <h2 id="place-form-title" className="font-display text-2xl">
               {existing ? "Edit place" : "Add a place"}
             </h2>
             <button
               type="button"
               onClick={close}
               aria-label="Close"
-              className="btn btn-ghost w-10 px-0 text-lg"
+              className="btn btn-ghost w-11 px-0 text-lg"
             >
               ✕
             </button>

@@ -18,7 +18,7 @@ export default async function NewTripPage() {
           ← All trips
         </Link>
       </p>
-      <h1 className="font-display mb-8 text-[2.25rem] leading-none font-semibold">New trip</h1>
+      <h1 className="font-display mb-8 text-[2.25rem] leading-none">New trip</h1>
       <NewTripForm trips={trips ?? []} />
     </main>
   );

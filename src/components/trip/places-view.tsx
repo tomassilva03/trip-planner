@@ -64,7 +64,7 @@ export function PlacesView({
   return (
     <section aria-label="Places">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-36 flex-[1_1_200px]">
+        <div className="relative min-w-36 flex-[1_1_100%] sm:flex-[1_1_200px]">
           <svg
             viewBox="0 0 24 24"
             width={18}
@@ -91,7 +91,7 @@ export function PlacesView({
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusFilter)}
           aria-label="Filter by status"
-          className="field w-auto max-w-full pr-8"
+          className="field w-auto max-w-full min-w-0 flex-1 pr-8 sm:flex-none"
         >
           {STATUS.map((s) => (
             <option key={s.value} value={s.value}>

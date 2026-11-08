@@ -73,7 +73,7 @@ export function LocationSearch({
       )}
       {results && results.length > 0 && (
         <ul
-          className="flex flex-col overflow-hidden rounded-[10px] border border-line bg-surface shadow-card"
+          className="flex flex-col overflow-hidden rounded-[10px] border border-line bg-surface"
           aria-label="Search results"
         >
           {results.map((r, i) => (

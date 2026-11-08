@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Offline" };
 export default function OfflinePage() {
   return (
     <main className="mx-auto max-w-md px-5 py-16 text-center">
-      <h1 className="font-display mb-2 text-3xl font-semibold">You are offline</h1>
+      <h1 className="font-display mb-2 text-3xl">You are offline</h1>
       <p className="mb-6 text-ink-2">
         This page has not been saved on this device yet. Trips you opened while online are available
         offline, read only.

@@ -217,7 +217,7 @@ export function DayMap({ hotel, stops, legs, routes, label }: Props) {
       <button
         type="button"
         onClick={fit}
-        className="btn absolute top-2.5 left-2.5 h-9 px-3 text-sm shadow-card"
+        className="btn btn-sm absolute top-2.5 left-2.5 text-[0.9375rem]"
       >
         Fit the day
       </button>

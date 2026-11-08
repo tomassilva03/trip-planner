@@ -65,8 +65,8 @@ export function TripApp({
   const t = data.trip;
   const panelView = view === "budget" ? "budget" : "days";
   const tab = (on: boolean) =>
-    `h-10 flex-1 rounded-lg px-3 text-[0.9375rem] transition-colors ${
-      on ? "bg-surface font-semibold text-ink shadow-card" : "text-ink-2 hover:text-ink"
+    `relative z-10 h-11 flex-1 rounded-[10px] px-3 text-[0.9375rem] font-medium transition-colors duration-200 ${
+      on ? "text-page" : "text-ink-2 hover:text-ink"
     }`;
 
   return (
@@ -75,7 +75,7 @@ export function TripApp({
       data-saving={state.saving ? "true" : "false"}
       className="min-h-dvh pb-24 lg:pb-0"
     >
-      <header className="border-b border-line bg-[color-mix(in_srgb,var(--page)_92%,transparent)] backdrop-blur-md lg:sticky lg:top-0 lg:z-30">
+      <header className="border-b border-line bg-page lg:sticky lg:top-0 lg:z-30">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-8 gap-y-4 px-4 pt-3 pb-4 lg:py-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
@@ -84,7 +84,10 @@ export function TripApp({
               </Link>
               <div className="lg:hidden">{headerExtra}</div>
             </div>
-            <h1 className="font-display mt-1 text-[1.875rem] leading-tight font-semibold lg:text-[1.75rem]">
+            <h1
+              data-enter
+              className="font-display mt-1 text-[2rem] leading-[1.1] lg:text-[2.25rem]"
+            >
               {t.name}
             </h1>
             <p className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-ink-2">
@@ -102,7 +105,10 @@ export function TripApp({
             </p>
           </div>
           <div className="flex w-full items-center gap-4 lg:w-auto">
-            <dl className="grid flex-1 grid-cols-[1.3fr_1fr_1fr] divide-x divide-line rounded-xl border border-line bg-surface shadow-card lg:flex-none">
+            <dl
+              data-enter="2"
+              className="grid flex-1 grid-cols-[1.3fr_1fr_1fr] divide-x divide-line rounded-2xl border border-line bg-surface lg:flex-none"
+            >
               <Stat
                 value={eur(budget.total)}
                 label={`estimated total, ${t.travelers.length === 2 ? "both" : "all"}`}
@@ -136,10 +142,16 @@ export function TripApp({
           }`}
         >
           <div
-            className="mb-4 hidden gap-1 rounded-xl bg-grid p-1 lg:flex"
+            className="relative mb-5 hidden rounded-[14px] bg-raised p-1 lg:flex"
             role="tablist"
             aria-label="Plan views"
           >
+            <span
+              aria-hidden="true"
+              className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[10px] bg-ink transition-transform duration-[240ms] ease-[cubic-bezier(.65,0,.35,1)] ${
+                panelView === "budget" ? "translate-x-full" : ""
+              }`}
+            />
             <button
               type="button"
               role="tab"
@@ -165,7 +177,7 @@ export function TripApp({
 
       <nav
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {VIEWS.map((v) => {
           const on = view === v.id;
@@ -179,7 +191,7 @@ export function TripApp({
                 window.scrollTo(0, 0);
               }}
               className={`relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] ${
-                on ? "font-semibold text-accent-ink" : "text-ink-2"
+                on ? "font-medium text-accent-ink" : "text-ink-2"
               }`}
             >
               <span
@@ -245,10 +257,10 @@ function Stat({
   strong?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col-reverse px-3 py-2 lg:px-4">
-      <dt className="text-xs leading-tight text-ink-2">{label}</dt>
+    <div className="flex min-w-0 flex-col-reverse justify-end px-3 py-2.5 lg:px-5">
+      <dt className="mt-0.5 text-xs leading-tight text-muted">{label}</dt>
       <dd
-        className={`font-display leading-tight font-semibold ${strong ? "text-[1.5rem] text-accent-ink" : "text-[1.375rem]"}`}
+        className={`font-display leading-tight ${strong ? "text-[1.625rem]" : "text-[1.375rem]"}`}
         data-testid={testId}
       >
         {value}

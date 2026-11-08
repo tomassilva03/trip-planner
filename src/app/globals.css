@@ -1,61 +1,67 @@
 @import "tailwindcss";
 
 /*
- * Calm, cool neutrals with one transit-blue accent. The type pairs a hyperlegible
- * text face (Atkinson Hyperlegible Next) with a condensed signage face (Barlow Semi
- * Condensed) for headings, day tabs and money: the vocabulary of a subway map.
- * Every text colour below meets WCAG AA on --page and --surface in both modes.
+ * One system, dealt by taste-skill for a software product: the "Frost and slate" ground
+ * and slate ink (light) and "Night and sky blue" (dark), with the brief's blue accent.
+ * Type: Geist for everything, headings at 500 with tight tracking; Geist Mono only for
+ * figures in tables. The interface stays neutral; colour comes from the photographs,
+ * the category marks and the map. Highlight by contrast, never by colour.
+ * Text people read is 7:1 or more; labels and meta 4.5:1 or more, in both modes.
  */
 :root {
   color-scheme: light dark;
-  --page: #f2f3f5;
+  --page: #f7f9fa;
   --surface: #ffffff;
-  --raised: #f7f8fa;
-  --text: #161a20;
-  --text-2: #464d58;
-  --muted: #5d6470;
-  --grid: #e4e6ea;
-  --axis: #b9bec7;
-  --border: rgba(22, 26, 32, 0.13);
+  --raised: #ecf0f2;
+  --text: #1f3038;
+  --text-2: #3b4c55;
+  --muted: #5a6870;
+  --grid: #e3e8eb;
+  --axis: #b4bfc5;
+  --border: rgb(31 48 56 / 0.14);
+  --border-strong: rgb(31 48 56 / 0.3);
   --accent: #1c5fd0;
-  --accent-ink: #174fae;
-  --accent-soft: #e2ebfb;
+  --accent-ink: #1a56bd;
+  --accent-soft: #e3ecfa;
   --on-accent: #fff;
   --good: #146c2e;
   --warn: #8f4f00;
   --warn-bg: #fff3e0;
   --bad: #b3261e;
-  --shadow: 0 1px 2px rgb(22 26 32 / 0.06), 0 4px 14px -6px rgb(22 26 32 / 0.12);
+  --lift: 0 14px 28px -18px rgb(31 48 56 / 0.35);
   --c-view: #2a6fd6;
   --c-walk: #2f8f5b;
-  --c-museum: #7b61c4;
+  --c-museum: #7a5fc0;
   --c-food: #c8731f;
   --c-shop: #c2538b;
-  --c-night: #5560c7;
+  --c-night: #4f5bc4;
   --c-show: #c9473f;
   --c-do: #16899c;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0e1115;
-    --surface: #171b21;
-    --raised: #1d222a;
-    --text: #e9ecf1;
-    --text-2: #bcc3ce;
-    --muted: #959daa;
-    --grid: #262c35;
-    --axis: #3a414c;
-    --border: rgba(233, 236, 241, 0.13);
-    --accent: #7aaaff;
-    --accent-ink: #9cc0ff;
-    --accent-soft: #1b3155;
-    --on-accent: #0b1220;
+    --page: #0a0d14;
+    --surface: #131824;
+    --raised: #1a2130;
+    --text: #e9edf3;
+    --text-2: #c5ccd8;
+    --muted: #98a2b3;
+    --grid: #222a3a;
+    --axis: #3a4458;
+    --border: rgb(233 237 243 / 0.13);
+    --border-strong: rgb(233 237 243 / 0.3);
+    --accent: #5ab9fc;
+    --accent-ink: #7cc8fd;
+    --accent-soft: #15314d;
+    --on-accent: #0a0d14;
     --good: #5fd27e;
     --warn: #f0ad55;
-    --warn-bg: #33250f;
+    --warn-bg: #2e2412;
     --bad: #ff8a80;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px -8px rgb(0 0 0 / 0.6);
+    --lift: 0 14px 28px -16px rgb(0 0 0 / 0.7);
     --c-view: #74a6f5;
     --c-walk: #5dbb86;
     --c-museum: #a691ea;
@@ -86,8 +92,10 @@
   --color-warn-bg: var(--warn-bg);
   --color-bad: var(--bad);
   --font-sans: var(--font-text), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-sign), var(--font-text), system-ui, sans-serif;
-  --shadow-card: var(--shadow);
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Nothing under 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
 }
 
 html,
@@ -97,8 +105,7 @@ body {
 }
 
 body {
-  font: 15px/1.5 var(--font-sans);
-  font-feature-settings: "kern";
+  font: 16px/1.55 var(--font-sans);
 }
 
 :focus-visible {
@@ -116,96 +123,106 @@ button:not(:disabled),
   background: var(--accent-soft);
 }
 
-/* Shared controls. Utilities still override these (they are in a lower layer). */
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+/* One system: one field, one button pair, one chip, one panel, one link look.
+   Utilities still override these (they sit in a lower layer). */
 @layer components {
+  /* Headings and figures: Geist 500, tight tracking, sentence case. */
   .font-display {
-    font-family: var(--font-display);
-    font-feature-settings: "tnum", "lnum";
-    letter-spacing: 0.005em;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
   }
   .num {
     font-variant-numeric: tabular-nums lining-nums;
   }
 
   .field {
-    height: 2.75rem;
+    height: 3rem;
     width: 100%;
-    border-radius: 10px;
-    border: 1px solid var(--border);
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    padding: 0 0.75rem;
+    font-size: 1rem;
+    padding: 0 0.875rem;
     transition:
-      border-color 120ms,
-      box-shadow 120ms;
+      border-color 140ms var(--ease),
+      box-shadow 140ms var(--ease);
   }
   textarea.field {
     height: auto;
     min-height: 5rem;
-    padding: 0.5rem 0.75rem;
-  }
-  .field:hover {
-    border-color: var(--axis);
+    padding: 0.625rem 0.875rem;
+    line-height: 1.5;
   }
   .field:focus-visible {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   }
   .field-label {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.375rem;
     font-size: 0.875rem;
     font-weight: 500;
-    color: var(--text-2);
+    color: var(--text);
   }
 
+  /* Buttons: one primary (filled accent), one secondary (outline); 44px, 16px label. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
     height: 2.75rem;
-    padding: 0 1rem;
-    border-radius: 10px;
-    border: 1px solid var(--border);
+    padding: 0 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 500;
+    line-height: 1.2;
     white-space: nowrap;
     transition:
-      background-color 120ms,
-      border-color 120ms;
-  }
-  .btn:hover:not(:disabled) {
-    background: var(--raised);
-    border-color: var(--axis);
+      background-color 120ms var(--ease),
+      border-color 120ms var(--ease),
+      color 120ms var(--ease),
+      transform 90ms var(--ease);
   }
   .btn:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   .btn-sm {
-    height: 2.5rem;
-    padding: 0 0.85rem;
-    font-size: 0.875rem;
+    padding: 0 1rem;
+  }
+  .btn:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--text) 5%, var(--surface));
+    border-color: color-mix(in oklab, var(--text) 45%, transparent);
   }
   .btn-primary {
     background: var(--accent);
     border-color: transparent;
     color: var(--on-accent);
-    font-weight: 600;
   }
   .btn-primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+    background: color-mix(in oklab, var(--accent) 86%, var(--text));
     border-color: transparent;
   }
   .btn-danger {
     background: var(--bad);
     border-color: transparent;
     color: #fff;
-    font-weight: 600;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--bad) 86%, var(--text));
+    border-color: transparent;
   }
   @media (prefers-color-scheme: dark) {
     .btn-danger {
@@ -216,33 +233,67 @@ button:not(:disabled),
     background: transparent;
     border-color: transparent;
   }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      transition-duration: 150ms;
+    }
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
 
+  /* Links: a faint rest line; an ink line draws left to right on hover. */
   .link {
     color: var(--accent-ink);
     font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
+    text-decoration: none;
+    background-image:
+      linear-gradient(currentColor, currentColor),
+      linear-gradient(
+        color-mix(in srgb, currentColor 35%, transparent),
+        color-mix(in srgb, currentColor 35%, transparent)
+      );
+    background-repeat: no-repeat;
+    background-position:
+      100% 100%,
+      0 100%;
+    background-size:
+      0% 1px,
+      100% 1px;
+    padding-bottom: 1px;
+    transition: background-size 150ms var(--ease);
   }
-  .link:hover {
-    text-decoration-color: currentColor;
+  .link:is(:hover, :focus-visible) {
+    background-position:
+      0 100%,
+      0 100%;
+    background-size:
+      100% 1px,
+      100% 1px;
   }
 
+  /* Chips and toggles: the ink pill marks what is on. */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 2.25rem;
-    padding: 0 0.8rem;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface);
-    color: var(--text-2);
-    font-size: 0.875rem;
+    color: var(--text);
+    font-size: 0.9375rem;
+    transition:
+      background-color 120ms var(--ease),
+      border-color 120ms var(--ease);
   }
   .chip:hover {
-    border-color: var(--axis);
+    border-color: var(--border-strong);
   }
   .chip[aria-pressed="true"] {
     background: var(--text);
@@ -257,20 +308,52 @@ button:not(:disabled),
   }
 
   .note-warn {
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
     border-left: 4px solid var(--warn);
     background: var(--warn-bg);
-    padding: 0.6rem 0.8rem;
-    font-size: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.9375rem;
     color: var(--text);
   }
 
+  /* One card recipe: surface, hairline, 20px corners, no shadow at rest. */
   .panel {
-    border-radius: 16px;
+    border-radius: 20px;
     border: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: var(--shadow);
+  }
+  /* A card that is a link lifts 2px and darkens its line. */
+  .card-link {
+    transition:
+      transform 120ms var(--ease),
+      border-color 120ms var(--ease),
+      box-shadow 120ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: var(--lift);
+      transition-duration: 180ms;
+    }
+  }
+
+  /* The first view enters once on load: transform only, so text is readable from the first frame. */
+  [data-enter] {
+    animation: enter 700ms var(--ease-enter) both;
+  }
+  [data-enter="2"] {
+    animation-delay: 80ms;
+  }
+  [data-enter="3"] {
+    animation-delay: 160ms;
+  }
+}
+
+@keyframes enter {
+  from {
+    transform: translateY(12px);
   }
 }
 
@@ -282,22 +365,22 @@ button:not(:disabled),
   background: var(--accent);
   color: var(--on-accent);
   border: 3px solid var(--surface);
-  font: 700 13px/22px var(--font-display);
+  font: 600 13px/22px var(--font-sans);
   text-align: center;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 .map-pin-hotel {
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--text);
   color: var(--page);
 }
 .map-leg-tag {
   background: var(--surface);
-  color: var(--text-2);
+  color: var(--text);
   border: 1px dashed var(--accent);
   border-radius: 999px;
   padding: 1px 8px;
-  font: 600 11px/1.4 var(--font-sans);
+  font: 500 13px/1.4 var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -308,10 +391,6 @@ button:not(:disabled),
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
-}
-
-input[type="radio"],
-input[type="checkbox"] {
-  accent-color: var(--accent);
 }

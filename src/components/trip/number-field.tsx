@@ -44,7 +44,7 @@ export function NumberField({
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           if (e.key === "Escape") setDraft(null);
         }}
-        className={`field mt-auto h-10 px-2.5 text-base tabular-nums ${className}`}
+        className={`field mt-auto h-11 px-2.5 tabular-nums ${className}`}
       />
     </label>
   );

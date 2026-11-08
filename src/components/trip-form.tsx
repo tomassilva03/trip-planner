@@ -124,7 +124,7 @@ export function TripForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
       <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl font-semibold">Trip</h2>
+        <h2 className="font-display text-xl">Trip</h2>
         <label className={label}>
           Name
           <input
@@ -176,9 +176,7 @@ export function TripForm({
       </section>
 
       <fieldset className="panel flex flex-col gap-3 p-5">
-        <legend className="font-display float-left mb-1 w-full text-xl font-semibold">
-          Travellers
-        </legend>
+        <legend className="font-display float-left mb-1 w-full text-xl">Travellers</legend>
         {f.travelers.map((t, i) => (
           <div key={i} className="flex gap-2">
             <input
@@ -224,7 +222,7 @@ export function TripForm({
       </fieldset>
 
       <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl font-semibold">Hotel</h2>
+        <h2 className="font-display text-xl">Hotel</h2>
         <label className={label}>
           Hotel name
           <input
@@ -303,7 +301,7 @@ export function TripForm({
       </section>
 
       <section className="panel flex flex-col gap-4 p-5">
-        <h2 className="font-display text-xl font-semibold">Money</h2>
+        <h2 className="font-display text-xl">Money</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Num
             name="USD to EUR"
