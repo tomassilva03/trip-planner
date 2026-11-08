@@ -9,6 +9,7 @@ import {
 } from "@/app/trips/trip-actions";
 import { Section, TripForm } from "@/components/trip-form";
 import { CoverPicker, type CoverOption } from "./cover-picker";
+import { useI18n } from "@/i18n/client";
 import type { BudgetItemRow, TripRow } from "@/lib/trip";
 
 const input = "field h-11 px-2.5";
@@ -22,6 +23,8 @@ function ItemRow({
   onSaved: (row: BudgetItemRow) => void;
   onDeleted: (id: string) => void;
 }) {
+  const { t } = useI18n();
+  const ts = t.settings;
   const [f, setF] = useState(item);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "confirm">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +48,7 @@ function ItemRow({
     const res = await saveBudgetItem(fields).catch(() => null);
     if (!res || !res.ok) {
       setState("idle");
-      return setError(res && !res.ok ? res.error : "Could not save.");
+      return setError(res && !res.ok ? res.error : ts.couldNotSaveShort);
     }
     setState("saved");
     onSaved(f);
@@ -55,7 +58,7 @@ function ItemRow({
     const res = await deleteBudgetItem(item.id).catch(() => null);
     if (!res || !res.ok) {
       setState("idle");
-      return setError(res && !res.ok ? res.error : "Could not delete.");
+      return setError(res && !res.ok ? res.error : ts.couldNotDelete);
     }
     onDeleted(item.id);
   };
@@ -69,7 +72,7 @@ function ItemRow({
       data-testid="budget-item"
     >
       <label className={lbl}>
-        <span className={hide}>Item</span>
+        <span className={hide}>{ts.item}</span>
         <input
           className={input}
           value={f.name}
@@ -78,13 +81,11 @@ function ItemRow({
         />
       </label>
       {meals ? (
-        <p className="text-sm text-ink-2 sm:col-span-3">
-          From “Meals $ per person per day” × travellers × days.
-        </p>
+        <p className="text-sm text-ink-2 sm:col-span-3">{ts.mealsFrom}</p>
       ) : (
         <div className="grid grid-cols-[88px_1fr_1fr] gap-2 sm:contents">
           <label className={lbl}>
-            <span className={hide}>Currency</span>
+            <span className={hide}>{ts.currency}</span>
             <select
               className={input}
               value={f.currency}
@@ -96,7 +97,7 @@ function ItemRow({
             </select>
           </label>
           <label className={lbl}>
-            <span className={hide}>Price each</span>
+            <span className={hide}>{ts.priceEach}</span>
             <input
               className={`${input} text-right tabular-nums`}
               type="number"
@@ -108,7 +109,7 @@ function ItemRow({
             />
           </label>
           <label className={lbl}>
-            <span className={hide}>Quantity</span>
+            <span className={hide}>{ts.quantity}</span>
             <input
               className={`${input} text-right tabular-nums`}
               type="number"
@@ -123,12 +124,12 @@ function ItemRow({
       )}
       <div className="flex flex-col gap-2 sm:col-span-4 lg:flex-row lg:items-center lg:gap-4">
         <label className="flex flex-1 items-center gap-3 text-[0.8125rem] font-medium">
-          <span className="w-10 shrink-0">Note</span>
+          <span className="w-10 shrink-0">{ts.note}</span>
           <input
             className={`${input} flex-1`}
             value={f.note ?? ""}
             maxLength={1000}
-            placeholder="Optional"
+            placeholder={ts.optional}
             onChange={(e) => setF({ ...f, note: e.target.value })}
           />
         </label>
@@ -140,11 +141,11 @@ function ItemRow({
               onChange={(e) => setF({ ...f, checked: e.target.checked })}
               className="h-5 w-5"
             />
-            Real quoted price (not an estimate)
+            {ts.quoted}
           </label>
           {state === "saved" && !dirty && (
             <span role="status" className="text-sm text-good">
-              Saved.
+              {ts.saved}
             </span>
           )}
           {error && (
@@ -155,12 +156,12 @@ function ItemRow({
           <span className="ml-auto flex gap-2">
             {state === "confirm" ? (
               <>
-                <span className="self-center text-sm">Remove this item?</span>
+                <span className="self-center text-sm">{ts.removeItemQ}</span>
                 <button type="button" onClick={() => setState("idle")} className="btn btn-sm">
-                  Keep
+                  {ts.keep}
                 </button>
                 <button type="button" onClick={remove} className="btn btn-sm btn-danger">
-                  Remove
+                  {ts.remove}
                 </button>
               </>
             ) : (
@@ -171,7 +172,7 @@ function ItemRow({
                     onClick={() => setState("confirm")}
                     className="btn btn-sm btn-ghost text-bad"
                   >
-                    Remove
+                    {ts.remove}
                   </button>
                 )}
                 <button
@@ -180,7 +181,7 @@ function ItemRow({
                   disabled={!dirty || state === "saving"}
                   className="btn btn-sm"
                 >
-                  {state === "saving" ? "Saving…" : "Save item"}
+                  {state === "saving" ? ts.saving : ts.saveItem}
                 </button>
               </>
             )}
@@ -200,6 +201,8 @@ export function SettingsForm({
   items: BudgetItemRow[];
   covers: CoverOption[];
 }) {
+  const { t } = useI18n();
+  const ts = t.settings;
   const [list, setList] = useState(items);
   const [confirmTrip, setConfirmTrip] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -209,7 +212,7 @@ export function SettingsForm({
     const row = {
       id: null,
       trip_id: trip.id,
-      name: "New item",
+      name: ts.newItem,
       currency: "EUR" as const,
       unit: 0,
       qty: 1,
@@ -244,31 +247,23 @@ export function SettingsForm({
           buffer_pct: trip.buffer_pct,
           food_usd_per_person_day: trip.food_usd_per_person_day,
         }}
-        submitLabel="Save settings"
+        submitLabel={ts.saveSettings}
         onSubmit={(fields) => updateTrip(trip.id, fields)}
       />
 
-      <Section
-        id="cover"
-        title="Cover photo"
-        description="The photo at the top of the trip and on the trip list. Saved as soon as you choose."
-      >
+      <Section id="cover" title={ts.coverTitle} description={ts.coverText}>
         <CoverPicker tripId={trip.id} current={trip.cover_place_id} places={covers} />
       </Section>
 
-      <Section
-        id="budget-items"
-        title="Budget items"
-        description="Fixed costs: flights, hotel, passes and the like. Activities come from the plan. Each item saves on its own."
-      >
+      <Section id="budget-items" title={ts.itemsTitle} description={ts.itemsText}>
         <div
           aria-hidden="true"
           className="hidden grid-cols-[minmax(0,1fr)_88px_112px_84px] gap-x-3 border-b border-axis pb-2 text-xs font-medium text-ink-2 sm:grid"
         >
-          <span>Item</span>
-          <span>Currency</span>
-          <span className="text-right">Price each</span>
-          <span className="text-right">Quantity</span>
+          <span>{ts.item}</span>
+          <span>{ts.currency}</span>
+          <span className="text-right">{ts.priceEach}</span>
+          <span className="text-right">{ts.quantity}</span>
         </div>
         <ul className="-mt-4">
           {list.map((b) => (
@@ -281,26 +276,20 @@ export function SettingsForm({
           ))}
         </ul>
         <button type="button" onClick={add} disabled={adding} className="btn self-start">
-          {adding ? "Adding…" : "Add budget item"}
+          {adding ? ts.adding : ts.addItem}
         </button>
       </Section>
 
-      <Section
-        id="delete"
-        title="Delete this trip"
-        description="Removes the trip with its places, plan, votes, photos, flights, checklists and budget."
-      >
+      <Section id="delete" title={ts.deleteTitle} description={ts.deleteText}>
         {confirmTrip ? (
           <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="delete-confirm">
-            <p id="delete-confirm">
-              Delete {trip.name} and everything in it? This cannot be undone.
-            </p>
+            <p id="delete-confirm">{ts.deleteConfirm(trip.name)}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setConfirmTrip(false)} className="btn">
-                Keep the trip
+                {ts.keepTrip}
               </button>
               <button type="button" onClick={() => deleteTrip(trip.id)} className="btn btn-danger">
-                Delete trip
+                {ts.deleteTrip}
               </button>
             </div>
           </div>
@@ -310,7 +299,7 @@ export function SettingsForm({
             onClick={() => setConfirmTrip(true)}
             className="btn self-start border-[color-mix(in_srgb,var(--bad)_50%,transparent)] text-bad"
           >
-            Delete trip…
+            {ts.deleteTripDots}
           </button>
         )}
       </Section>

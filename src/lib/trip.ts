@@ -1,4 +1,5 @@
 /** Trip domain types and pure helpers shared by server and client. */
+import type { Locale } from "@/i18n/locale";
 import type { Database } from "./supabase/types";
 
 type Tables = Database["public"]["Tables"];
@@ -31,29 +32,36 @@ export function tripDays(start: string, end: string): string[] {
   return out;
 }
 
-const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WD = {
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  pt: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+};
+const MON = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  pt: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+};
 
-/** "Sat 6" */
-export function dayLabel(date: string): string {
+/** "Sat 6" (Portuguese: "Sáb 6") */
+export function dayLabel(date: string, locale: Locale = "en"): string {
   const d = new Date(date + "T00:00:00Z");
-  return `${WD[d.getUTCDay()]} ${d.getUTCDate()}`;
+  return `${WD[locale][d.getUTCDay()]} ${d.getUTCDate()}`;
 }
 
-/** "Sat 6 Feb" */
-export function dayLabelLong(date: string): string {
+/** "Sat 6 Feb" (Portuguese: "Sáb 6 fev") */
+export function dayLabelLong(date: string, locale: Locale = "en"): string {
   const d = new Date(date + "T00:00:00Z");
-  return `${dayLabel(date)} ${MON[d.getUTCMonth()]}`;
+  return `${dayLabel(date, locale)} ${MON[locale][d.getUTCMonth()]}`;
 }
 
-/** "Sat 6 to Sat 13 Feb 2027" */
-export function dateRangeText(start: string, end: string): string {
+/** "Sat 6 to Sat 13 Feb 2027" (Portuguese: "Sáb 6 a Sáb 13 fev 2027") */
+export function dateRangeText(start: string, end: string, locale: Locale = "en"): string {
   const a = new Date(start + "T00:00:00Z");
   const b = new Date(end + "T00:00:00Z");
   const sameMonth =
     a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear();
-  const left = sameMonth ? dayLabel(start) : dayLabelLong(start);
-  return `${left} to ${dayLabelLong(end)} ${b.getUTCFullYear()}`;
+  const left = sameMonth ? dayLabel(start, locale) : dayLabelLong(start, locale);
+  const to = locale === "pt" ? "a" : "to";
+  return `${left} ${to} ${dayLabelLong(end, locale)} ${b.getUTCFullYear()}`;
 }
 
 /** The couple's own price wins over the listed one. null = no price yet. */

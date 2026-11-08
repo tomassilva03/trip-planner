@@ -1,9 +1,11 @@
 "use client";
 import { signOut } from "@/app/login/actions";
+import { useI18n } from "@/i18n/client";
 import { clearOfflineData } from "./pwa";
 
 /** Signs out this device and removes the offline copies of the trips. */
 export function SignOutButton({ className = "btn btn-sm" }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <form
       action={async () => {
@@ -12,7 +14,7 @@ export function SignOutButton({ className = "btn btn-sm" }: { className?: string
       }}
     >
       <button type="submit" className={className}>
-        Sign out
+        {t.app.signOut}
       </button>
     </form>
   );

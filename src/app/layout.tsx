@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { OfflineBanner, ServiceWorker } from "@/components/pwa";
+import { I18nProvider } from "@/i18n/client";
+import { LOCALE_TAG } from "@/i18n/locale";
+import { getI18n, getLocale } from "@/i18n/server";
 
 // Self-hosted by next/font at build time: no request leaves the site at runtime.
 const text = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-text", display: "swap" });
@@ -13,11 +16,14 @@ const serif = Newsreader({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: "Trip planner", template: "%s · Trip planner" },
-  description: "Private trip planner for Tomás and Inês",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: { default: t.app.name, template: `%s · ${t.app.name}` },
+    description: t.app.description,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -28,13 +34,19 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en-GB" className={`${text.variable} ${code.variable} ${serif.variable}`}>
+    <html
+      lang={LOCALE_TAG[locale]}
+      className={`${text.variable} ${code.variable} ${serif.variable}`}
+    >
       <body className="min-h-dvh antialiased">
-        <OfflineBanner />
-        {children}
-        <ServiceWorker />
+        <I18nProvider locale={locale}>
+          <OfflineBanner />
+          {children}
+          <ServiceWorker />
+        </I18nProvider>
       </body>
     </html>
   );

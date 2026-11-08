@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { TripFields, TripResult } from "@/app/trips/trip-actions";
 import { LocationSearch } from "@/components/location-search";
 import { RatesButton } from "@/components/rates-button";
+import { useI18n } from "@/i18n/client";
 import { tripDays } from "@/lib/trip";
 
 const input = "field";
@@ -107,6 +108,8 @@ export function TripForm({
   onSubmit: (fields: TripFields) => Promise<TripResult | void>;
   extra?: React.ReactNode;
 }) {
+  const { t } = useI18n();
+  const ts = t.settings;
   const [f, setF] = useState<TripFields>(initial);
   const [baseline, setBaseline] = useState(() => JSON.stringify(initial));
   const dirty = JSON.stringify(f) !== baseline;
@@ -134,10 +137,9 @@ export function TripForm({
       "buffer_pct",
       "food_usd_per_person_day",
     ] as const) {
-      if (!Number.isFinite(f[k]))
-        return setError("Fill in the rates, buffer and meals with numbers.");
+      if (!Number.isFinite(f[k])) return setError(ts.fillNumbers);
     }
-    if (!f.start_date || !f.end_date) return setError("Choose the first and last day.");
+    if (!f.start_date || !f.end_date) return setError(ts.chooseDays);
     setBusy(true);
     try {
       const res = await onSubmit({
@@ -152,7 +154,7 @@ export function TripForm({
     } catch (err) {
       // redirect() from a server action throws a special error that Next handles.
       if (err && typeof err === "object" && "digest" in err) throw err;
-      setError("Could not save. Check the connection and try again.");
+      setError(ts.couldNotSave);
     } finally {
       setBusy(false);
     }
@@ -160,24 +162,20 @@ export function TripForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col" noValidate>
-      <Section
-        id="trip"
-        title="Trip"
-        description="Its name, the city for photo and map searches, and the dates. The days follow the dates."
-      >
+      <Section id="trip" title={ts.tripTitle} description={ts.tripText}>
         <label className={label}>
-          Name
+          {ts.name}
           <input
             className={input}
             value={f.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder="e.g. Lisbon, May 2027"
+            placeholder={ts.namePlaceholder}
             maxLength={120}
             required
           />
         </label>
         <label className={label}>
-          City (used for photo and map searches)
+          {ts.city}
           <input
             className={input}
             value={f.city ?? ""}
@@ -187,7 +185,7 @@ export function TripForm({
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>
-            First day
+            {ts.firstDay}
             <input
               className={input}
               type="date"
@@ -197,7 +195,7 @@ export function TripForm({
             />
           </label>
           <label className={label}>
-            Last day
+            {ts.lastDay}
             <input
               className={input}
               type="date"
@@ -210,23 +208,19 @@ export function TripForm({
         </div>
         {dayCount > 0 && (
           <p className="text-sm text-ink-2" aria-live="polite">
-            {dayCount} day{dayCount === 1 ? "" : "s"} on the plan.
+            {ts.daysOnPlan(dayCount)}
           </p>
         )}
       </Section>
 
-      <Section
-        id="travellers"
-        title="Travellers"
-        description="Everyone who votes and shares the budget. Renaming keeps their votes; removing deletes them."
-      >
-        <div className="flex flex-col gap-2" role="group" aria-label="Travellers">
+      <Section id="travellers" title={ts.travellersTitle} description={ts.travellersText}>
+        <div className="flex flex-col gap-2" role="group" aria-label={ts.travellersTitle}>
           {f.travelers.map((t, i) => (
             <div key={i} className="flex gap-2">
               <input
                 className={input}
                 value={t}
-                aria-label={`Traveller ${i + 1}`}
+                aria-label={ts.traveller(i + 1)}
                 maxLength={60}
                 onChange={(e) =>
                   set(
@@ -244,7 +238,7 @@ export function TripForm({
                     f.travelers.filter((_, j) => j !== i),
                   )
                 }
-                aria-label={`Remove traveller ${i + 1}`}
+                aria-label={ts.removeTraveller(i + 1)}
                 className="btn w-12 shrink-0 px-0"
               >
                 ✕
@@ -258,18 +252,14 @@ export function TripForm({
             onClick={() => set("travelers", [...f.travelers, ""])}
             className="btn btn-sm self-start"
           >
-            Add traveller
+            {ts.addTraveller}
           </button>
         )}
       </Section>
 
-      <Section
-        id="hotel"
-        title="Hotel"
-        description="Each day on the map starts here. Search for the address to place it on the map."
-      >
+      <Section id="hotel" title={ts.hotelTitle} description={ts.hotelText}>
         <label className={label}>
-          Hotel name
+          {ts.hotelName}
           <input
             className={input}
             value={f.hotel_name ?? ""}
@@ -278,7 +268,7 @@ export function TripForm({
           />
         </label>
         <LocationSearch
-          label="Find the hotel address"
+          label={ts.findHotel}
           near={
             f.hotel_lat !== null && f.hotel_lng !== null
               ? { lat: f.hotel_lat!, lng: f.hotel_lng! }
@@ -290,7 +280,7 @@ export function TripForm({
           }}
         />
         <label className={label}>
-          Address
+          {ts.address}
           <input
             className={input}
             value={f.hotel_address ?? ""}
@@ -300,33 +290,33 @@ export function TripForm({
         </label>
         <p className="-mt-2 text-xs text-muted" aria-live="polite">
           {f.hotel_lat !== null && f.hotel_lng !== null
-            ? `On the map at ${Number(f.hotel_lat).toFixed(5)}, ${Number(f.hotel_lng).toFixed(5)}.`
-            : "Not on the map yet: search for the address above."}
+            ? ts.onMapAt(Number(f.hotel_lat).toFixed(5), Number(f.hotel_lng).toFixed(5))
+            : ts.notOnMap}
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>
-            Check-in
+            {ts.checkIn}
             <input
               className={input}
               value={f.hotel_check_in ?? ""}
               onChange={(e) => set("hotel_check_in", e.target.value)}
-              placeholder="from 16:00"
+              placeholder={ts.checkInPlaceholder}
               maxLength={60}
             />
           </label>
           <label className={label}>
-            Check-out
+            {ts.checkOut}
             <input
               className={input}
               value={f.hotel_check_out ?? ""}
               onChange={(e) => set("hotel_check_out", e.target.value)}
-              placeholder="until 11:00"
+              placeholder={ts.checkOutPlaceholder}
               maxLength={60}
             />
           </label>
         </div>
         <label className={label}>
-          Hotel notes
+          {ts.hotelNotes}
           <textarea
             className="field min-h-20"
             value={f.hotel_notes ?? ""}
@@ -336,52 +326,44 @@ export function TripForm({
         </label>
       </Section>
 
-      <Section
-        id="flights"
-        title="Flights"
-        description="The flights themselves (times, airports, booking) are added in the trip's Travel tab. Notes for both flights go here."
-      >
+      <Section id="flights" title={ts.flightsTitle} description={ts.flightsText}>
         <label className={label}>
-          Flight notes
+          {ts.flightNotes}
           <textarea
             className="field min-h-20"
             value={f.flights ?? ""}
             onChange={(e) => set("flights", e.target.value)}
             maxLength={2000}
-            placeholder="e.g. 1 free carry-on each; checked bag costs extra"
+            placeholder={ts.flightNotesPlaceholder}
           />
         </label>
       </Section>
 
-      <Section
-        id="money"
-        title="Money"
-        description="The rates turn dollars and pounds into euros. The buffer is added on top of everything; meals are per person per day."
-      >
+      <Section id="money" title={ts.moneyTitle} description={ts.moneyText}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Num
             key={`usd-${ratesKey}`}
-            name="USD to EUR"
+            name={ts.usdToEur}
             value={f.usd_to_eur}
             max={10}
             onChange={(v) => set("usd_to_eur", v)}
           />
           <Num
             key={`gbp-${ratesKey}`}
-            name="GBP to EUR"
+            name={ts.gbpToEur}
             value={f.gbp_to_eur}
             max={10}
             onChange={(v) => set("gbp_to_eur", v)}
           />
           <Num
-            name="Buffer %"
+            name={ts.bufferPct}
             value={f.buffer_pct}
             max={100}
             step="1"
             onChange={(v) => set("buffer_pct", v)}
           />
           <Num
-            name="Meals $ per person per day"
+            name={ts.mealsPerDay}
             value={f.food_usd_per_person_day}
             max={10000}
             step="5"
@@ -389,17 +371,14 @@ export function TripForm({
           />
         </div>
         <RatesButton
-          after={`Press “${submitLabel}” to keep them.`}
+          after={ts.pressToKeep(submitLabel)}
           onRates={(r) => {
             setSaved(false);
             setF((x) => ({ ...x, usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur }));
             setRatesKey((k) => k + 1);
           }}
         />
-        <p className="text-xs text-muted">
-          Rates are your own assumptions; change them any time. Today’s rate is the European Central
-          Bank’s; a card usually charges a little more.
-        </p>
+        <p className="text-xs text-muted">{ts.ratesNote}</p>
       </Section>
 
       {extra}
@@ -414,16 +393,16 @@ export function TripForm({
               </span>
             ) : saved && !dirty ? (
               <span role="status" className="text-good">
-                Saved.
+                {ts.saved}
               </span>
             ) : dirty ? (
-              <span className="text-ink-2">You have unsaved changes.</span>
+              <span className="text-ink-2">{ts.unsaved}</span>
             ) : (
-              <span className="text-muted">No changes.</span>
+              <span className="text-muted">{ts.noChanges}</span>
             )}
           </p>
           <button type="submit" disabled={busy} className="btn btn-primary px-6">
-            {busy ? "Saving…" : submitLabel}
+            {busy ? ts.saving : submitLabel}
           </button>
         </div>
       </div>

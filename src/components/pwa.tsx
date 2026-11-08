@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
+import { useI18n } from "@/i18n/client";
 
 /** Registers the service worker (production builds only, so dev never serves stale code). */
 export function ServiceWorker() {
@@ -30,6 +31,7 @@ export function useOnline() {
 /** Clear banner while offline: the plan can be read, not changed. */
 export function OfflineBanner() {
   const online = useOnline();
+  const { t } = useI18n();
   if (online) return null;
   return (
     <div
@@ -37,8 +39,7 @@ export function OfflineBanner() {
       className="sticky top-0 z-40 bg-warn-bg px-4 py-2 text-center text-sm text-ink"
       style={{ borderBottom: "1px solid var(--warn)" }}
     >
-      <b>Offline, read only.</b> You can look at the plan and the map; changes wait until you are
-      back online.
+      <b>{t.app.offlineBannerLead}</b> {t.app.offlineBannerText}
     </div>
   );
 }

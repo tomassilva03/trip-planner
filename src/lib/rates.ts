@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALE_TAG, type Locale } from "@/i18n/locale";
 
 /**
  * Today's exchange rates from the European Central Bank, through Frankfurter (free, no key).
@@ -34,9 +35,9 @@ export function ratesFromEcb(json: unknown): Rates | null {
   return ok(rates.usd_to_eur) && ok(rates.gbp_to_eur) ? rates : null;
 }
 
-/** "6 Nov 2026" for the note under the rate fields. */
-export function rateDateText(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+/** "6 Nov 2026" (Portuguese: "6/11/2026" style per pt-PT) for the note under the rate fields. */
+export function rateDateText(iso: string, locale: Locale = "en"): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(LOCALE_TAG[locale], {
     day: "numeric",
     month: "short",
     year: "numeric",

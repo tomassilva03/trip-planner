@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useOnline } from "@/components/pwa";
+import { useI18n } from "@/i18n/client";
 import { rateDateText, type Rates } from "@/lib/rates";
 
 /**
@@ -16,6 +17,8 @@ export function RatesButton({
   after?: string;
 }) {
   const online = useOnline();
+  const { locale, t } = useI18n();
+  const ts = t.settings;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -26,16 +29,25 @@ export function RatesButton({
       const res = await fetch("/api/rates", { cache: "no-store" });
       const j = (await res.json()) as Partial<Rates> & { error?: string };
       if (!res.ok || typeof j.usd_to_eur !== "number" || typeof j.gbp_to_eur !== "number") {
-        setMsg({ text: j.error ?? "Today's rates are unavailable.", error: true });
+        setMsg({ text: ts.ratesUnavailable, error: true });
         return;
       }
       onRates(j as Rates);
       setMsg({
-        text: `ECB rates of ${rateDateText(j.date!)}: $1 = €${j.usd_to_eur}, £1 = €${j.gbp_to_eur}.${after ? ` ${after}` : ""}`,
+        text:
+          ts.ecbRates(
+            rateDateText(j.date!, locale),
+            j.usd_to_eur.toLocaleString(locale === "pt" ? "pt-PT" : "en-GB", {
+              maximumFractionDigits: 4,
+            }),
+            j.gbp_to_eur.toLocaleString(locale === "pt" ? "pt-PT" : "en-GB", {
+              maximumFractionDigits: 4,
+            }),
+          ) + (after ? ` ${after}` : ""),
         error: false,
       });
     } catch {
-      setMsg({ text: "Today's rates are unavailable. Check the connection.", error: true });
+      setMsg({ text: ts.ratesCheckConnection, error: true });
     } finally {
       setBusy(false);
     }
@@ -48,9 +60,9 @@ export function RatesButton({
         onClick={run}
         disabled={!online || busy}
         className="btn btn-sm"
-        title={online ? undefined : "Needs a connection"}
+        title={online ? undefined : ts.needsConnection}
       >
-        {busy ? "Getting rates…" : "Use today’s rate"}
+        {busy ? ts.gettingRates : ts.useTodaysRate}
       </button>
       <p
         role="status"

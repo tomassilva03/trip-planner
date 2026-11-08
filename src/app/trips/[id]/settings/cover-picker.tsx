@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { setCover } from "@/app/trips/[id]/travel-actions";
+import { useI18n } from "@/i18n/client";
 
 export type CoverOption = { id: string; name: string; photo_url: string };
 
@@ -14,6 +15,8 @@ export function CoverPicker({
   current: string | null;
   places: CoverOption[];
 }) {
+  const { t } = useI18n();
+  const ts = t.settings;
   const [value, setValue] = useState(current ?? "");
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null);
   const [all, setAll] = useState(false);
@@ -24,15 +27,14 @@ export function CoverPicker({
     setValue(next);
     setMsg(null);
     const res = await setCover({ tripId, placeId: next || null }).catch(() => null);
-    if (res?.ok) setMsg({ text: "Cover photo saved.", error: false });
+    if (res?.ok) setMsg({ text: ts.coverSaved, error: false });
     else {
       setValue(before);
-      setMsg({ text: "Could not save the cover photo. Try again.", error: true });
+      setMsg({ text: ts.coverFailed, error: true });
     }
   };
 
-  if (!places.length)
-    return <p className="text-ink-2">No place has a photo yet. Add one in a place’s editor.</p>;
+  if (!places.length) return <p className="text-ink-2">{ts.noPhotos}</p>;
 
   const option = (id: string, label: string, url: string | null) => {
     const on = value === id;
@@ -64,7 +66,7 @@ export function CoverPicker({
             />
           ) : (
             <span className="flex h-full items-center justify-center px-2 text-center text-sm text-ink-2">
-              First landmark with a photo
+              {ts.firstLandmark}
             </span>
           )}
         </span>
@@ -82,9 +84,9 @@ export function CoverPicker({
 
   return (
     <fieldset>
-      <legend className="sr-only">Cover photo</legend>
+      <legend className="sr-only">{ts.coverTitle}</legend>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-        {option("", "Chosen for you", null)}
+        {option("", ts.chosenForYou, null)}
         {/* The saved photo shows first, then the others in name order; clicks do not reorder. */}
         {[...places]
           .sort((a, b) => (a.id === current ? -1 : b.id === current ? 1 : 0))
@@ -93,7 +95,7 @@ export function CoverPicker({
       </div>
       {places.length > FIRST && (
         <button type="button" className="btn btn-sm mt-3" onClick={() => setAll(!all)}>
-          {all ? "Show fewer photos" : `Show all ${places.length} photos`}
+          {all ? ts.showFewerPhotos : ts.showAllPhotos(places.length)}
         </button>
       )}
       <p role="status" className={`mt-3 min-h-5 text-sm ${msg?.error ? "text-bad" : "text-ink-2"}`}>

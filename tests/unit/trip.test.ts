@@ -14,7 +14,7 @@ describe("days", () => {
   it("lists trip days with labels", () => {
     const days = tripDays("2027-02-06", "2027-02-13");
     expect(days).toHaveLength(8);
-    expect(days.map(dayLabel)).toEqual([
+    expect(days.map((d) => dayLabel(d))).toEqual([
       "Sat 6",
       "Sun 7",
       "Mon 8",

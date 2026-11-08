@@ -1,11 +1,12 @@
 "use client";
 import { useId, useState } from "react";
+import { useI18n } from "@/i18n/client";
 
 export type GeoResult = { label: string; lat: number; lng: number };
 
 /** Search box for an address or place, using /api/geocode. Search runs on Enter or the button. */
 export function LocationSearch({
-  label = "Search for an address or place",
+  label,
   near,
   onPick,
   defaultQuery = "",
@@ -15,6 +16,8 @@ export function LocationSearch({
   onPick: (r: GeoResult) => void;
   defaultQuery?: string;
 }) {
+  const { t } = useI18n();
+  const ts = t.settings;
   const id = useId();
   const [q, setQ] = useState(defaultQuery);
   const [results, setResults] = useState<GeoResult[] | null>(null);
@@ -34,9 +37,9 @@ export function LocationSearch({
       const res = await fetch(`/api/geocode?${params}`);
       const j = (await res.json()) as { results: GeoResult[]; error?: string };
       setResults(j.results);
-      if (j.error) setError(j.error);
+      if (j.error) setError(ts.searchDown);
     } catch {
-      setError("Search is unavailable. Drop a pin on the map instead.");
+      setError(ts.searchDown);
     } finally {
       setBusy(false);
     }
@@ -45,7 +48,7 @@ export function LocationSearch({
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink-2">
-        {label}
+        {label ?? ts.searchLabel}
       </label>
       <div className="flex gap-2">
         <input
@@ -62,19 +65,17 @@ export function LocationSearch({
           className="field min-w-0 flex-1"
         />
         <button type="button" onClick={search} disabled={busy} className="btn">
-          {busy ? "Searching…" : "Search"}
+          {busy ? ts.searching : ts.search}
         </button>
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
       {results && results.length === 0 && !error && (
-        <p className="text-sm font-medium text-ink-2">
-          Nothing found. Try another spelling, or drop a pin.
-        </p>
+        <p className="text-sm font-medium text-ink-2">{ts.nothingFound}</p>
       )}
       {results && results.length > 0 && (
         <ul
           className="flex flex-col overflow-hidden rounded-[10px] border border-line bg-surface"
-          aria-label="Search results"
+          aria-label={ts.searchResults}
         >
           {results.map((r, i) => (
             <li key={i} className="border-b border-grid last:border-0">
