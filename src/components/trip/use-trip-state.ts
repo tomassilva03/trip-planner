@@ -2,7 +2,14 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { saveDays, setPriceOverride, setVote, type ActionResult } from "@/app/trips/[id]/actions";
 import { computeBudget } from "@/lib/budget";
+import {
+  addChecklistItem,
+  deleteChecklistItem,
+  setChecklistDone,
+  setCover,
+} from "@/app/trips/[id]/travel-actions";
 import type { TripData } from "@/lib/data";
+import type { Stage } from "@/lib/travel";
 import { assignPlace, canBeOnDay, moveInDay, removeFromDay, type Plan } from "@/lib/trip";
 
 export type Notice = { id: number; text: string; kind: "error" | "info" };
@@ -114,8 +121,71 @@ export function useTripState(initial: TripData) {
         );
         return run({ ...cur, places }, () => setPriceOverride({ placeId, price }));
       },
+      /** Ticks or unticks a checklist item. */
+      toggleCheck(id: string) {
+        const cur = dataRef.current;
+        const item = cur.checklist.find((i) => i.id === id);
+        if (!item) return;
+        const checklist = cur.checklist.map((i) => (i.id === id ? { ...i, done: !i.done } : i));
+        return run({ ...cur, checklist }, () =>
+          setChecklistDone({ tripId: cur.trip.id, id, done: !item.done }),
+        );
+      },
+      removeCheck(id: string) {
+        const cur = dataRef.current;
+        const checklist = cur.checklist.filter((i) => i.id !== id);
+        return run({ ...cur, checklist }, () => deleteChecklistItem({ tripId: cur.trip.id, id }));
+      },
+      /** Adds an item at the end of a stage. Resolves true once saved. */
+      async addCheck(stage: Stage, text: string): Promise<boolean> {
+        const cur = dataRef.current;
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          say("You are offline, so the plan is read only for now.");
+          return false;
+        }
+        setSaving((n) => n + 1);
+        try {
+          const res = await addChecklistItem({ tripId: cur.trip.id, stage, text });
+          if (!res.ok) {
+            say(`Could not add that item. (${res.error})`);
+            return false;
+          }
+          const now = dataRef.current;
+          const position =
+            Math.max(-1, ...now.checklist.filter((i) => i.stage === stage).map((i) => i.position)) +
+            1;
+          setData({
+            ...now,
+            checklist: [
+              ...now.checklist,
+              {
+                id: res.id,
+                trip_id: now.trip.id,
+                stage,
+                text: text.trim(),
+                done: false,
+                position,
+                created_at: new Date().toISOString(),
+              },
+            ],
+          });
+          return true;
+        } catch {
+          say("Could not add that item. Check the connection and try again.");
+          return false;
+        } finally {
+          setSaving((n) => n - 1);
+        }
+      },
+      /** Chooses the place whose photo heads the trip (null = automatic). */
+      setCover(placeId: string | null) {
+        const cur = dataRef.current;
+        return run({ ...cur, trip: { ...cur.trip, cover_place_id: placeId } }, () =>
+          setCover({ tripId: cur.trip.id, placeId }),
+        );
+      },
     }),
-    [run, updatePlan],
+    [run, updatePlan, say, setData],
   );
 
   const budget = useMemo(
