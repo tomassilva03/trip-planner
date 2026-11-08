@@ -231,6 +231,16 @@ input[type="checkbox"] {
       color: #1a0b0a;
     }
   }
+  .btn-glass {
+    background: rgb(10 12 16 / 0.55);
+    border-color: rgb(255 255 255 / 0.28);
+    color: #fff;
+    backdrop-filter: blur(8px);
+  }
+  .btn-glass:hover:not(:disabled) {
+    background: rgb(10 12 16 / 0.72);
+    border-color: rgb(255 255 255 / 0.5);
+  }
   .btn-ghost {
     background: transparent;
     border-color: transparent;

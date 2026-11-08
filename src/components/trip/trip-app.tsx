@@ -75,19 +75,10 @@ export function TripApp({
       data-saving={state.saving ? "true" : "false"}
       className="min-h-dvh pb-28 lg:pb-16"
     >
-      <header className="border-b border-line bg-page">
-        <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 lg:px-6">
-          <Link href="/" className="link text-sm">
-            ← All trips
-          </Link>
-          {headerExtra}
-        </div>
-      </header>
-
-      {/* The cover: the trip's photograph with its name over it. */}
+      {/* The cover: the trip's photograph, its name over it, and the way back and to settings. */}
       <div
         className={`relative overflow-hidden bg-[#1f2a37] ${
-          tall ? "h-[320px] sm:h-[400px] lg:h-[440px]" : "h-[150px] sm:h-[180px]"
+          tall ? "h-[340px] sm:h-[420px] lg:h-[460px]" : "h-[200px] sm:h-[220px]"
         }`}
       >
         {cover?.photo_url && (
@@ -102,41 +93,46 @@ export function TripApp({
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_12_16/0.82),rgb(10_12_16/0.35)_45%,rgb(10_12_16/0.05))]"
+          className="absolute inset-0 bg-[linear-gradient(to_top,rgb(10_12_16/0.82),rgb(10_12_16/0.3)_45%,rgb(10_12_16/0.45))]"
         />
-        <div
-          className={`relative mx-auto flex h-full max-w-[1320px] flex-col justify-end px-4 text-white lg:px-6 ${
-            tall ? "pb-16 sm:pb-20" : "pb-12 sm:pb-14"
-          }`}
-        >
-          {tall && moment && (
-            <p className="mb-3 self-start rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-[#1d2125]">
-              {moment}
+        <div className="relative mx-auto flex h-full max-w-[1320px] flex-col px-4 text-white lg:px-6">
+          <div className="flex items-center justify-between gap-3 pt-3 sm:pt-4">
+            <Link href="/" className="btn btn-glass btn-sm">
+              <Icon name="back" size={18} />
+              All trips
+            </Link>
+            {headerExtra}
+          </div>
+          <div className={`mt-auto ${tall ? "pb-16 sm:pb-20" : "pb-12 sm:pb-14"}`}>
+            {tall && moment && (
+              <p className="mb-3 inline-block rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-[#1d2125]">
+                {moment}
+              </p>
+            )}
+            <h1
+              data-enter
+              className={`font-display leading-[1.02] text-white ${
+                tall
+                  ? "text-[2.75rem] sm:text-[4rem] lg:text-[4.75rem]"
+                  : "text-[2rem] sm:text-[2.5rem]"
+              }`}
+            >
+              {t.name}
+            </h1>
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-white/90">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="calendar" size={16} />
+                {dateRangeText(t.start_date, t.end_date)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="people" size={16} />
+                {t.travelers.join(" & ")}
+              </span>
             </p>
-          )}
-          <h1
-            data-enter
-            className={`font-display leading-[1.02] text-white ${
-              tall
-                ? "text-[2.75rem] sm:text-[4rem] lg:text-[4.75rem]"
-                : "text-[2rem] sm:text-[2.5rem]"
-            }`}
-          >
-            {t.name}
-          </h1>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-white/90">
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="calendar" size={16} />
-              {dateRangeText(t.start_date, t.end_date)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="people" size={16} />
-              {t.travelers.join(" & ")}
-            </span>
-          </p>
+          </div>
         </div>
-        {cover?.photo_credit && tall && (
-          <p className="absolute top-2 right-3 max-w-[70%] truncate rounded bg-black/50 px-1.5 text-xs text-white">
+        {cover?.photo_credit && (
+          <p className="absolute right-3 bottom-2 hidden max-w-[40%] truncate text-xs text-white/90 sm:block">
             Photo: {cover.name}, {cover.photo_credit}
             {cover.photo_license ? `, ${cover.photo_license}` : ""}
           </p>
@@ -162,6 +158,12 @@ export function TripApp({
             testId="hdr-count"
           />
         </dl>
+        {cover?.photo_credit && (
+          <p className="mt-2 truncate text-xs text-muted sm:hidden">
+            Photo: {cover.name}, {cover.photo_credit}
+            {cover.photo_license ? `, ${cover.photo_license}` : ""}
+          </p>
+        )}
       </div>
 
       <nav

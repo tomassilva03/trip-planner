@@ -121,4 +121,36 @@ test.describe("trip list and places", () => {
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,706");
     await saved(page);
   });
+
+  test("the list layout plans places with a day menu, and is remembered", async ({ page }) => {
+    await openNewYork(page);
+    await showPlaces(page);
+    const layout = page.getByRole("group", { name: "Layout" });
+    await layout.getByRole("button", { name: "List" }).click();
+    await expect(layout.getByRole("button", { name: "List" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByTestId("place-row")).toHaveCount(39);
+    await expect(page.getByTestId("place-card")).toHaveCount(0);
+
+    const met = page
+      .getByTestId("place-row")
+      .filter({ has: page.getByRole("heading", { name: "The Met", exact: true }) });
+    await met.getByLabel("Day for The Met").selectOption({ label: "Mon 8 Feb" });
+    await expect(page.getByTestId("hdr-count")).toHaveText("26");
+    await saved(page);
+
+    // Remembered on this device after a reload.
+    await page.reload();
+    await showPlaces(page);
+    await expect(page.getByTestId("place-row")).toHaveCount(39);
+    await expect(met.getByLabel("Day for The Met")).toHaveValue("2027-02-08");
+    await met.getByLabel("Day for The Met").selectOption("");
+    await expect(page.getByTestId("hdr-count")).toHaveText("25");
+    await saved(page);
+
+    await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Grid" }).click();
+    await expect(page.getByTestId("place-card")).toHaveCount(39);
+  });
 });

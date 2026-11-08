@@ -1,10 +1,14 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CategoryIcon } from "@/components/category-icon";
 import { CATEGORIES, categoryIndex } from "@/lib/categories";
 import { dayOf, passesFilter, type StatusFilter } from "@/lib/trip";
+import { Icon } from "./icons";
 import { PlaceCard } from "./place-card";
 import type { TripState } from "./use-trip-state";
+
+type Layout = "grid" | "list";
+const LAYOUT_KEY = "places-layout";
 
 const STATUS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All places" },
@@ -28,6 +32,21 @@ export function PlacesView({
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const travelers = data.trip.travelers;
+  // Grid or list, remembered on this device.
+  const [layout, setLayoutState] = useState<Layout>("grid");
+  useEffect(() => {
+    const saved = window.localStorage.getItem(LAYOUT_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved === "grid" || saved === "list") setLayoutState(saved);
+  }, []);
+  const setLayout = (l: Layout) => {
+    setLayoutState(l);
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, l);
+    } catch {
+      // Private mode: the choice lasts until the page closes.
+    }
+  };
 
   const dayById = useMemo(() => {
     const m = new Map<string, string>();
@@ -131,16 +150,46 @@ export function PlacesView({
         ))}
       </div>
 
-      <p className="mb-3 text-sm text-ink-2" aria-live="polite">
-        {list.length} of {data.places.length} places
-      </p>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-sm text-ink-2" aria-live="polite">
+          {list.length} of {data.places.length} places
+        </p>
+        <div className="flex rounded-[14px] bg-raised p-1" role="group" aria-label="Layout">
+          {(
+            [
+              ["grid", "Grid", "places"],
+              ["list", "List", "list"],
+            ] as const
+          ).map(([id, label, icon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={layout === id}
+              onClick={() => setLayout(id)}
+              className={`inline-flex h-11 items-center gap-2 rounded-[10px] px-3.5 text-[0.9375rem] font-medium transition-colors ${
+                layout === id ? "bg-ink text-page" : "text-ink-2 hover:text-ink"
+              }`}
+            >
+              <Icon name={icon} size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-axis p-8 text-center text-ink-2">
           No places match. Clear the search or the filters.
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
+        <div
+          className={
+            layout === "list"
+              ? "flex flex-col gap-3"
+              : "grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4"
+          }
+          data-layout={layout}
+        >
           {list.map((p) => (
             <PlaceCard
               key={p.id}
@@ -154,6 +203,7 @@ export function PlacesView({
               onVote={actions.vote}
               onPrice={actions.setPrice}
               onEdit={onEdit}
+              list={layout === "list"}
             />
           ))}
         </div>

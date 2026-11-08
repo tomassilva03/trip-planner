@@ -34,6 +34,8 @@ type Props = {
   onVote: (placeId: string, person: string) => void;
   onPrice: (placeId: string, price: number | null) => void;
   onEdit?: (placeId: string) => void;
+  /** List layout: one compact row, with a day menu in place of the day buttons. */
+  list?: boolean;
 };
 
 function PriceInput({
@@ -90,6 +92,7 @@ function PlaceCardInner({
   onVote,
   onPrice,
   onEdit,
+  list = false,
 }: Props) {
   const price = effectivePrice(place);
   const allYes = travelers.length > 0 && travelers.every((t) => votes?.[t] === 1);
@@ -99,6 +102,135 @@ function PlaceCardInner({
     place.off_map && "not on the map",
     place.fixed_date && `only on ${dayLabelLong(place.fixed_date)}`,
   ].filter(Boolean) as string[];
+
+  if (list) {
+    return (
+      <article
+        className={`grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-2xl border bg-surface p-3 sm:grid-cols-[120px_minmax(0,1fr)] lg:grid-cols-[120px_minmax(0,1fr)_auto] lg:items-center lg:gap-x-5 ${
+          plannedDay ? "border-accent ring-1 ring-accent" : "border-line"
+        }`}
+        style={{ ["--c" as string]: categoryColor(place.category) }}
+        data-testid="place-row"
+        aria-label={place.name}
+      >
+        <div
+          className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl text-[color-mix(in_srgb,var(--c)_80%,var(--text))] sm:aspect-[4/3]"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--c) 26%,var(--surface)),color-mix(in srgb,var(--c) 10%,var(--surface)) 70%)",
+          }}
+        >
+          {place.photo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={place.photo_url}
+              alt=""
+              width={240}
+              height={180}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <CategoryIcon category={place.category} size={32} />
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <h3 className="font-display truncate text-[1.1875rem] leading-tight">{place.name}</h3>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="inline-flex items-center gap-1 text-ink-2">
+              <span className="text-[var(--c)]">
+                <CategoryIcon category={place.category} size={14} />
+              </span>
+              {place.category}
+            </span>
+            <span className={price === null ? "text-ink-2 italic" : "font-medium text-ink"}>
+              {priceText(price)}
+            </span>
+            {notes.map((n) => (
+              <span
+                key={n}
+                className="rounded-md border border-line bg-raised px-1.5 text-xs leading-5 text-ink-2"
+              >
+                {n}
+              </span>
+            ))}
+          </p>
+          {place.description && (
+            <p className="mt-1 line-clamp-1 text-[0.9375rem] text-ink-2 lg:line-clamp-2">
+              {place.description}
+            </p>
+          )}
+          {place.photo_url && place.photo_credit && (
+            <p className="mt-1 truncate text-xs text-muted">
+              Photo: {place.photo_credit}
+              {place.photo_license ? `, ${place.photo_license}` : ""}
+            </p>
+          )}
+        </div>
+
+        <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:max-w-[460px] lg:justify-end">
+          <label className="sr-only" htmlFor={`day-${place.id}`}>
+            Day for {place.name}
+          </label>
+          <select
+            id={`day-${place.id}`}
+            value={plannedDay ?? ""}
+            onChange={(e) => {
+              const d = e.target.value;
+              if (d) onAssign(place.id, d);
+              else if (plannedDay) onAssign(place.id, plannedDay);
+            }}
+            className={`field h-11 w-auto pr-8 ${plannedDay ? "border-ink font-medium" : ""}`}
+          >
+            <option value="">Not on the plan</option>
+            {days.map((d) => (
+              <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
+                {dayLabelLong(d)}
+              </option>
+            ))}
+          </select>
+          {travelers.map((t) => {
+            const v = votes?.[t] ?? 0;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => onVote(place.id, t)}
+                aria-label={`${t} vote for ${place.name}: ${v ? VOTE_TEXT[v] : "none"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[0.9375rem] ${VOTE_STYLE[v]}`}
+              >
+                {t} <b className="font-medium">{VOTE_TEXT[v]}</b>
+                {VOTE_MARK[v] && (
+                  <span aria-hidden="true" className="text-xs">
+                    {VOTE_MARK[v]}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <PriceInput key={`${place.id}:${price}`} place={place} onPrice={onPrice} />
+          <span className="flex items-center gap-3 text-sm">
+            <a
+              className="link"
+              href={mapsUrl(place, city)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Map
+            </a>
+            {onEdit && (
+              <button type="button" className="link" onClick={() => onEdit(place.id)}>
+                Edit
+              </button>
+            )}
+          </span>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article
       className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${

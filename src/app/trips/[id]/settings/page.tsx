@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SignOutButton } from "@/components/sign-out-button";
 import { CoverPicker } from "./cover-picker";
 import { SettingsForm } from "./settings-form";
 import { createClient } from "@/lib/supabase/server";
@@ -27,11 +28,12 @@ export default async function SettingsPage({ params }: Props) {
   const n = (v: unknown) => Number(v);
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <p className="mb-2 text-sm">
-        <Link href={`/trips/${id}`} className="link">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <Link href={`/trips/${id}`} className="link text-sm">
           ← Back to {trip.name}
         </Link>
-      </p>
+        <SignOutButton />
+      </div>
       <h1 className="font-display mb-8 text-[2.25rem] leading-none">Trip settings</h1>
       <div className="mb-6">
         <CoverPicker tripId={id} current={trip.cover_place_id} places={photos ?? []} />
