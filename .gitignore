@@ -53,3 +53,6 @@ supabase/.temp
 
 # owner's working spreadsheet, not part of the app
 NYC_Trip_Budget.xlsx
+
+# copied from node_modules on install
+/public/vendor/

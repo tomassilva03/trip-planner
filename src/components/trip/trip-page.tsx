@@ -1,6 +1,7 @@
 "use client";
 import type { TripData } from "@/lib/data";
 import { SignOutButton } from "@/components/sign-out-button";
+import { DaysPanel } from "./days-panel";
 import { TripApp } from "./trip-app";
 
 export function TripPage({ initial }: { initial: TripData }) {
@@ -9,7 +10,7 @@ export function TripPage({ initial }: { initial: TripData }) {
       initial={initial}
       headerExtra={<SignOutButton />}
       panels={{
-        days: () => <p className="text-ink-2">Days and map come next.</p>,
+        days: (s) => <DaysPanel state={s} />,
         budget: () => <p className="text-ink-2">Budget comes next.</p>,
       }}
     />

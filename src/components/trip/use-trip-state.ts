@@ -20,6 +20,10 @@ export function useTripState(initial: TripData) {
   const [data, setDataState] = useState(initial);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(0);
+  // Day shown in the Days panel. Starts on the first day with something planned.
+  const [day, setDay] = useState(
+    () => initial.days.find((d) => initial.plan[d]?.length) ?? initial.days[0],
+  );
   // Latest data for event handlers; updated together with the state so quick taps chain.
   const dataRef = useRef(initial);
   const setData = useCallback((next: TripData) => {
@@ -79,6 +83,7 @@ export function useTripState(initial: TripData) {
         if (!place || !canBeOnDay(place, day)) return;
         const plan = assignPlace(cur.plan, placeId, day);
         const nowOn = Object.values(plan).some((ids) => ids.includes(placeId));
+        if (nowOn) setDay(day);
         return updatePlan(plan, nowOn ? [] : [placeId]);
       },
       move(day: string, from: number, to: number) {
@@ -112,7 +117,19 @@ export function useTripState(initial: TripData) {
     [data],
   );
 
-  return { data, setData, actions, budget, notice, setNotice, saving: saving > 0, run, say };
+  return {
+    data,
+    setData,
+    day,
+    setDay,
+    actions,
+    budget,
+    notice,
+    setNotice,
+    saving: saving > 0,
+    run,
+    say,
+  };
 }
 
 export type TripState = ReturnType<typeof useTripState>;
