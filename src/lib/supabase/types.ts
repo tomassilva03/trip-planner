@@ -75,6 +75,112 @@ export type Database = {
           },
         ];
       };
+      checklist_items: {
+        Row: {
+          created_at: string;
+          done: boolean;
+          id: string;
+          position: number;
+          stage: string;
+          text: string;
+          trip_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          done?: boolean;
+          id?: string;
+          position?: number;
+          stage: string;
+          text: string;
+          trip_id: string;
+        };
+        Update: {
+          created_at?: string;
+          done?: boolean;
+          id?: string;
+          position?: number;
+          stage?: string;
+          text?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "checklist_items_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flights: {
+        Row: {
+          airline: string | null;
+          arrive_day_offset: number;
+          arrive_time: string;
+          booking_ref: string | null;
+          created_at: string;
+          depart_time: string;
+          flight_date: string;
+          flight_number: string | null;
+          from_code: string;
+          from_name: string | null;
+          id: string;
+          leg: string;
+          note: string | null;
+          stops: string | null;
+          to_code: string;
+          to_name: string | null;
+          trip_id: string;
+        };
+        Insert: {
+          airline?: string | null;
+          arrive_day_offset?: number;
+          arrive_time: string;
+          booking_ref?: string | null;
+          created_at?: string;
+          depart_time: string;
+          flight_date: string;
+          flight_number?: string | null;
+          from_code: string;
+          from_name?: string | null;
+          id?: string;
+          leg?: string;
+          note?: string | null;
+          stops?: string | null;
+          to_code: string;
+          to_name?: string | null;
+          trip_id: string;
+        };
+        Update: {
+          airline?: string | null;
+          arrive_day_offset?: number;
+          arrive_time?: string;
+          booking_ref?: string | null;
+          created_at?: string;
+          depart_time?: string;
+          flight_date?: string;
+          flight_number?: string | null;
+          from_code?: string;
+          from_name?: string | null;
+          id?: string;
+          leg?: string;
+          note?: string | null;
+          stops?: string | null;
+          to_code?: string;
+          to_name?: string | null;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flights_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       places: {
         Row: {
           category: string;
@@ -213,6 +319,7 @@ export type Database = {
         Row: {
           buffer_pct: number;
           city: string | null;
+          cover_place_id: string | null;
           created_at: string;
           end_date: string;
           flights: string | null;
@@ -235,6 +342,7 @@ export type Database = {
         Insert: {
           buffer_pct?: number;
           city?: string | null;
+          cover_place_id?: string | null;
           created_at?: string;
           end_date: string;
           flights?: string | null;
@@ -257,6 +365,7 @@ export type Database = {
         Update: {
           buffer_pct?: number;
           city?: string | null;
+          cover_place_id?: string | null;
           created_at?: string;
           end_date?: string;
           flights?: string | null;
@@ -276,7 +385,15 @@ export type Database = {
           travelers?: string[];
           usd_to_eur?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "trips_cover_place_id_fkey";
+            columns: ["cover_place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       votes: {
         Row: {

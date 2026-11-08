@@ -25,6 +25,20 @@ type SeedPlace = {
   planned: { date: string; position: number } | null;
 };
 
+type SeedFlight = {
+  leg: "outbound" | "return" | "other";
+  date: string;
+  airline?: string;
+  flight_number?: string;
+  from: { code: string; name?: string };
+  depart: string;
+  to: { code: string; name?: string };
+  arrive: string;
+  arrive_day_offset?: number;
+  stops?: string | null;
+  note?: string;
+};
+
 type Seed = {
   trip: {
     name: string;
@@ -43,6 +57,10 @@ type Seed = {
       notes?: string;
     };
     flights?: Record<string, string>;
+    flight_legs?: SeedFlight[];
+    checklist?: Partial<Record<"before" | "outbound" | "arrival" | "return", string[]>>;
+    /** Slug of the place whose photo heads the trip. */
+    cover?: string;
     rates: { usd_to_eur: number; gbp_to_eur: number };
     buffer_pct: number;
     food_usd_per_person_day: number;
@@ -97,7 +115,8 @@ async function main() {
     hotel_notes: t.hotel.notes ?? null,
     hotel_check_in: t.hotel.check_in ?? null,
     hotel_check_out: t.hotel.check_out ?? null,
-    flights: flightsText(t.flights),
+    // With structured flights, the text keeps only the notes (bags and the like).
+    flights: t.flight_legs ? (t.flights?.note ?? null) : flightsText(t.flights),
     usd_to_eur: t.rates.usd_to_eur,
     gbp_to_eur: t.rates.gbp_to_eur,
     buffer_pct: t.buffer_pct,
@@ -219,14 +238,70 @@ async function main() {
     console.log(`Budget: ${budget.length} items already there, left alone`);
   }
 
+  // 5. Flights: added when the trip has none (or replaced, on reset).
+  if (t.flight_legs) {
+    const have = check(await db.from("flights").select("id").eq("trip_id", tripId), "list flights");
+    if (reset && have.length)
+      check(await db.from("flights").delete().eq("trip_id", tripId), "clear flights");
+    if (reset || have.length === 0) {
+      const rows = t.flight_legs.map((l) => ({
+        trip_id: tripId,
+        leg: l.leg,
+        flight_date: l.date,
+        airline: l.airline ?? null,
+        flight_number: l.flight_number ?? null,
+        from_code: l.from.code,
+        from_name: l.from.name ?? null,
+        depart_time: l.depart,
+        to_code: l.to.code,
+        to_name: l.to.name ?? null,
+        arrive_time: l.arrive,
+        arrive_day_offset: l.arrive_day_offset ?? 0,
+        stops: l.stops ?? null,
+        note: l.note ?? null,
+      }));
+      check(await db.from("flights").insert(rows), "insert flights");
+      console.log(`Flights: ${rows.length} added`);
+    } else console.log(`Flights: ${have.length} already there, left alone`);
+  }
+
+  // 6. Checklists: added when the trip has none (or replaced, on reset).
+  if (t.checklist) {
+    const have = check(
+      await db.from("checklist_items").select("id").eq("trip_id", tripId),
+      "list checklist",
+    );
+    if (reset && have.length)
+      check(await db.from("checklist_items").delete().eq("trip_id", tripId), "clear checklist");
+    if (reset || have.length === 0) {
+      const rows = Object.entries(t.checklist).flatMap(([stage, items]) =>
+        (items ?? []).map((text, i) => ({ trip_id: tripId, stage, text, position: i })),
+      );
+      check(await db.from("checklist_items").insert(rows), "insert checklist");
+      console.log(`Checklist: ${rows.length} items added`);
+    } else console.log(`Checklist: ${have.length} items already there, left alone`);
+  }
+
+  // 7. Cover photo: set when none is chosen (or on reset).
+  if (t.cover && idBySlug.has(t.cover)) {
+    let q = db
+      .from("trips")
+      .update({ cover_place_id: idBySlug.get(t.cover)! })
+      .eq("id", tripId);
+    if (!reset) q = q.is("cover_place_id", null);
+    check(await q, "set cover");
+  }
+
   const counts = await Promise.all(
-    (["places", "plan_items", "budget_items"] as const).map(async (tbl) => {
-      const r = await db
-        .from(tbl)
-        .select("*", { count: "exact", head: true })
-        .eq("trip_id", tripId);
-      return `${tbl}=${r.count}`;
-    }),
+    (["places", "plan_items", "budget_items", "flights", "checklist_items"] as const).map(
+      async (tbl) => {
+        const r = await db
+          .from(tbl)
+          .select("*", { count: "exact", head: true })
+          .eq("trip_id", tripId);
+        return `${tbl}=${r.count}`;
+      },
+    ),
   );
   console.log(`Done. ${counts.join(", ")}`);
 }

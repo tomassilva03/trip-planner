@@ -13,7 +13,16 @@ config({ path: ".env.local", quiet: true });
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const TABLES = ["trips", "places", "plan_items", "votes", "budget_items", "route_cache"] as const;
+const TABLES = [
+  "trips",
+  "places",
+  "plan_items",
+  "votes",
+  "budget_items",
+  "route_cache",
+  "flights",
+  "checklist_items",
+] as const;
 
 const client = () =>
   createClient<Database>(URL, ANON, {
@@ -105,6 +114,62 @@ describe("signed in", () => {
     const { data } = await db.from("trips").select("buffer_pct").eq("id", tripId).single();
     expect(Number(data!.buffer_pct)).toBe(12);
     await db.from("trips").update({ buffer_pct: 10 }).eq("id", tripId);
+  });
+
+  it("reads the flights and ticks a checklist item", async () => {
+    const flights = await db
+      .from("flights")
+      .select("leg, from_code, to_code")
+      .eq("trip_id", tripId)
+      .order("flight_date");
+    expect(flights.data).toEqual([
+      { leg: "outbound", from_code: "OPO", to_code: "EWR" },
+      { leg: "return", from_code: "EWR", to_code: "OPO" },
+    ]);
+    const { data: item } = await db
+      .from("checklist_items")
+      .select("id")
+      .eq("trip_id", tripId)
+      .eq("stage", "before")
+      .order("position")
+      .limit(1)
+      .single();
+    expect(
+      (await db.from("checklist_items").update({ done: true }).eq("id", item!.id)).error,
+    ).toBeNull();
+    await db.from("checklist_items").update({ done: false }).eq("id", item!.id);
+  });
+
+  it("refuses an airport code that is not three capital letters", async () => {
+    const bad = await db.from("flights").insert({
+      trip_id: tripId,
+      flight_date: "2027-02-06",
+      from_code: "porto",
+      depart_time: "08:30",
+      to_code: "EWR",
+      arrive_time: "15:40",
+    });
+    expect(bad.error).not.toBeNull();
+  });
+
+  it("refuses a cover photo from another trip", async () => {
+    const other = await db
+      .from("trips")
+      .insert({ name: "Cover test", start_date: "2030-01-01", end_date: "2030-01-02" })
+      .select("id")
+      .single();
+    const { data: place } = await db
+      .from("places")
+      .select("id")
+      .eq("trip_id", tripId)
+      .limit(1)
+      .single();
+    const res = await db
+      .from("trips")
+      .update({ cover_place_id: place!.id })
+      .eq("id", other.data!.id);
+    expect(res.error?.message).toMatch(/cover photo must be a place of this trip/);
+    await db.from("trips").delete().eq("id", other.data!.id);
   });
 
   it("refuses a game on a day other than its fixed date", async () => {
