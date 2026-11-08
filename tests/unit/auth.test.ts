@@ -6,6 +6,8 @@ describe("usernameToEmail", () => {
   it("builds the Supabase email from the username", () => {
     expect(usernameToEmail("Tomas", "planner.local")).toBe("tomas@planner.local");
     expect(usernameToEmail("  ines.s ", "x.test")).toBe("ines.s@x.test");
+    expect(usernameToEmail("Viagens@planner.local", "planner.local")).toBe("viagens@planner.local");
+    expect(usernameToEmail("viagens@other.com", "planner.local")).toBeNull();
   });
   it("rejects anything that is not a plain username", () => {
     for (const bad of ["", "a b", "a@b.com", "../x", "-x", "x".repeat(65)]) {

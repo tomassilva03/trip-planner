@@ -8,7 +8,9 @@ export function authEmailDomain(): string {
 
 /** Returns the email for a username, or null if the username is not valid. */
 export function usernameToEmail(username: string, domain = authEmailDomain()): string | null {
-  const u = username.trim().toLowerCase();
+  let u = username.trim().toLowerCase();
+  // People sometimes type the full address they saw in Supabase: accept it for our domain.
+  if (u.endsWith(`@${domain}`)) u = u.slice(0, -(domain.length + 1));
   if (!USERNAME_RE.test(u)) return null;
   return `${u}@${domain}`;
 }
