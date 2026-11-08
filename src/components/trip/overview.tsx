@@ -6,6 +6,8 @@ import { eur } from "@/lib/format";
 import { checklistProgress, nextFlight, todayIn } from "@/lib/travel";
 import { dayLabel, type Place } from "@/lib/trip";
 import { BoardingPass } from "./boarding-pass";
+import { useI18n } from "@/i18n/client";
+import { categoryName } from "@/i18n/categories";
 import { DownloadSheet } from "./download-sheet";
 import type { View } from "./trip-app";
 import { HotelCard } from "./travel-view";
@@ -84,6 +86,8 @@ function Go({ to, label, onGo }: { to: View; label: string; onGo: (v: View) => v
 
 export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) => void }) {
   const { data, budget, setDay } = state;
+  const { locale, t: msg } = useI18n();
+  const tt = msg.trip;
   const t = data.trip;
   const today = useToday(t.timezone);
   const next = today ? nextFlight(data.flights, today) : (data.flights[0] ?? null);
@@ -100,24 +104,22 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
   return (
     <div className="grid gap-5 lg:grid-cols-12">
       <Plain
-        title={next ? "Next flight" : "Flights"}
-        action={<Go to="travel" label="All flights" onGo={onGo} />}
+        title={next ? tt.nextFlight : tt.flights}
+        action={<Go to="travel" label={tt.allFlights} onGo={onGo} />}
         className="lg:col-span-7"
       >
         {next ? (
           <BoardingPass f={next} />
         ) : (
           <p className="rounded-[20px] border border-dashed border-axis p-6 text-ink-2">
-            {data.flights.length
-              ? "All flights have flown."
-              : "No flights yet. Add them in Travel."}
+            {data.flights.length ? tt.allFlown : tt.noFlightsYet}
           </p>
         )}
       </Plain>
 
       <Plain
-        title="Hotel"
-        action={<Go to="travel" label="Hotel details" onGo={onGo} />}
+        title={tt.hotel}
+        action={<Go to="travel" label={tt.hotelDetails} onGo={onGo} />}
         className="lg:col-span-5"
       >
         <HotelCard state={state} compact />
@@ -126,10 +128,10 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
       <section aria-labelledby="dbd-title" className="lg:col-span-12">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 id="dbd-title" className="font-display text-[1.5rem] leading-tight">
-            Day by day
+            {tt.dayByDay}
           </h2>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Go to="days" label="Open the map" onGo={onGo} />
+            <Go to="days" label={tt.openMap} onGo={onGo} />
             <DownloadSheet state={state} className="btn btn-sm" />
           </span>
         </div>
@@ -146,9 +148,7 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
                     setDay(d);
                     onGo("days");
                   }}
-                  aria-label={`${dayLabel(d)}: ${stops.length} stop${stops.length === 1 ? "" : "s"}${
-                    lead ? `, starting with ${lead.name}` : ""
-                  }. Open on the map.`}
+                  aria-label={tt.dayTile(dayLabel(d, locale), stops.length, lead?.name ?? null)}
                   className={`card-link group flex w-full flex-col overflow-hidden rounded-2xl border bg-surface text-left ${
                     isToday ? "border-ink ring-1 ring-ink" : "border-line"
                   }`}
@@ -174,23 +174,21 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
                       </span>
                     ) : (
                       <span className="flex h-full items-center justify-center text-sm text-muted">
-                        Free day
+                        {tt.freeDay}
                       </span>
                     )}
                     {isToday && (
                       <span className="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-xs font-medium text-page">
-                        Today
+                        {tt.today}
                       </span>
                     )}
                   </span>
                   <span className="flex flex-col px-3 py-2.5">
                     <span className="font-display text-[1.125rem] leading-tight">
-                      {dayLabel(d)}
+                      {dayLabel(d, locale)}
                     </span>
                     <span className="truncate text-xs text-ink-2">
-                      {stops.length
-                        ? `${stops.length} stop${stops.length === 1 ? "" : "s"}`
-                        : "Nothing yet"}
+                      {stops.length ? tt.stops(stops.length) : tt.nothingYet}
                       {lead ? `, ${lead.name}` : ""}
                     </span>
                   </span>
@@ -202,22 +200,20 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
       </section>
 
       <Card
-        title="Checklists"
-        action={<Go to="travel" label="Open" onGo={onGo} />}
+        title={tt.checklists}
+        action={<Go to="travel" label={tt.open} onGo={onGo} />}
         className="lg:col-span-4"
       >
         <p className="text-ink-2">
-          <span className="font-display text-[2rem] leading-none text-ink">{doneAll}</span> of{" "}
-          {totalAll} done
+          <span className="font-display text-[2rem] leading-none text-ink">{doneAll}</span>
+          {tt.ofDone(doneAll, totalAll).slice(String(doneAll).length)}
         </p>
         <ul className="flex flex-col gap-3">
           {progress.map((s) => (
             <li key={s.id}>
               <div className="flex justify-between text-sm">
-                <span>{s.label}</span>
-                <span className="text-ink-2">
-                  {s.done} of {s.total}
-                </span>
+                <span>{tt.stage[s.id]}</span>
+                <span className="text-ink-2">{tt.of(s.done, s.total)}</span>
               </div>
               <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-grid">
                 <div
@@ -231,47 +227,46 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
       </Card>
 
       <Card
-        title="Budget"
-        action={<Go to="budget" label="Open" onGo={onGo} />}
+        title={tt.budget}
+        action={<Go to="budget" label={tt.open} onGo={onGo} />}
         className="lg:col-span-4"
       >
         <dl className="grid grid-cols-2 gap-3">
           <div>
-            <dt className="text-sm text-ink-2">Estimated total</dt>
-            <dd className="font-display text-[2rem] leading-tight">{eur(budget.total)}</dd>
+            <dt className="text-sm text-ink-2">{tt.estimatedTotalCap}</dt>
+            <dd className="font-display text-[2rem] leading-tight">{eur(budget.total, locale)}</dd>
           </div>
           <div>
-            <dt className="text-sm text-ink-2">Each</dt>
-            <dd className="font-display text-[2rem] leading-tight">{eur(budget.perPerson)}</dd>
+            <dt className="text-sm text-ink-2">{tt.eachCap}</dt>
+            <dd className="font-display text-[2rem] leading-tight">
+              {eur(budget.perPerson, locale)}
+            </dd>
           </div>
         </dl>
         {budget.unpriced.length > 0 && (
-          <p className="note-warn">
-            {budget.unpriced.length} place{budget.unpriced.length === 1 ? " has" : "s have"} no
-            price yet.
-          </p>
+          <p className="note-warn">{tt.unpricedCount(budget.unpriced.length)}</p>
         )}
       </Card>
 
       <Card
-        title="Places"
-        action={<Go to="places" label="Open" onGo={onGo} />}
+        title={tt.places}
+        action={<Go to="places" label={tt.open} onGo={onGo} />}
         className="lg:col-span-4"
       >
         <dl className="grid grid-cols-2 gap-3">
           <div>
-            <dt className="text-sm text-ink-2">On the plan</dt>
+            <dt className="text-sm text-ink-2">{tt.onThePlan}</dt>
             <dd className="font-display text-[2rem] leading-tight">
               {onPlan}
-              <span className="text-[1.125rem] text-ink-2"> of {data.places.length}</span>
+              <span className="text-[1.125rem] text-ink-2">{tt.ofTotal(data.places.length)}</span>
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-ink-2">Both said yes</dt>
+            <dt className="text-sm text-ink-2">{tt.bothSaidYes}</dt>
             <dd className="font-display text-[2rem] leading-tight">{bothYes}</dd>
           </div>
         </dl>
-        <ul className="flex flex-wrap gap-1.5" aria-label="Places on the plan by category">
+        <ul className="flex flex-wrap gap-1.5" aria-label={tt.placesByCategory}>
           {Object.entries(
             data.places.reduce<Record<string, number>>((a, p) => {
               if (Object.values(data.plan).some((ids) => ids.includes(p.id)))
@@ -286,7 +281,7 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
               <span style={{ color: categoryColor(c) }}>
                 <CategoryIcon category={c} size={13} />
               </span>
-              {c} {n}
+              {categoryName(c, locale)} {n}
             </li>
           ))}
         </ul>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./icons";
+import { useI18n } from "@/i18n/client";
 import type { TripState } from "./use-trip-state";
 
 /**
@@ -14,6 +15,7 @@ export function DownloadSheet({
   state: TripState;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +41,7 @@ export function DownloadSheet({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      setError("Could not make the spreadsheet. Try again.");
+      setError(t.trip.sheetFailed);
     } finally {
       setBusy(false);
     }
@@ -49,7 +51,7 @@ export function DownloadSheet({
     <span className="inline-flex flex-col items-start gap-1">
       <button type="button" onClick={run} disabled={busy} className={className}>
         <Icon name="download" size={18} />
-        {busy ? "Making the spreadsheet…" : "Download spreadsheet"}
+        {busy ? t.trip.makingSheet : t.trip.downloadSheet}
       </button>
       {error && (
         <span role="alert" className="text-sm text-bad">

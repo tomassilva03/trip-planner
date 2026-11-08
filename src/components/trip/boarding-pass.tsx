@@ -1,24 +1,27 @@
 import type { ReactNode } from "react";
 import { dayLabelLong } from "@/lib/trip";
-import { hhmm, legLabel, type FlightRow } from "@/lib/travel";
+import { useI18n } from "@/i18n/client";
+import { hhmm, type FlightRow } from "@/lib/travel";
 import { Icon } from "./icons";
-
-const ARRIVES = ["", "next day", "2 days later"];
 
 /** A flight as a boarding pass: codes large, times under them, the stub on the right. */
 export function BoardingPass({ f, action }: { f: FlightRow; action?: ReactNode }) {
-  const arrives = ARRIVES[f.arrive_day_offset] ?? "";
+  const { locale, t } = useI18n();
+  const tt = t.trip;
+  const arrives = f.arrive_day_offset ? tt.arrivesLater(f.arrive_day_offset) : "";
+  const leg = tt.leg[f.leg] ?? tt.flight;
+  const date = dayLabelLong(f.flight_date, locale);
   return (
     <article
       className="relative grid overflow-hidden rounded-[20px] border border-line bg-surface sm:grid-cols-[minmax(0,1fr)_auto]"
-      aria-label={`${legLabel(f.leg)}: ${f.from_code} to ${f.to_code}, ${dayLabelLong(f.flight_date)}`}
+      aria-label={tt.passLabel(leg, f.from_code, f.to_code, date)}
       data-testid="flight"
     >
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="text-sm font-medium text-ink">
-            {legLabel(f.leg)}
-            <span className="text-muted"> · {dayLabelLong(f.flight_date)}</span>
+            {leg}
+            <span className="text-muted"> · {date}</span>
           </p>
           {f.airline && <p className="text-sm text-ink-2">{f.airline}</p>}
         </div>
@@ -36,7 +39,7 @@ export function BoardingPass({ f, action }: { f: FlightRow; action?: ReactNode }
               <Icon name="plane" size={20} className="rotate-90 text-ink" />
               <span aria-hidden="true" className="h-px w-3 bg-axis sm:w-12" />
             </span>
-            <span className="text-xs whitespace-nowrap">{f.stops ?? "Direct"}</span>
+            <span className="text-xs whitespace-nowrap">{f.stops ?? tt.direct}</span>
           </div>
           <div className="min-w-0 text-right">
             <p className="font-display text-[2.25rem] leading-none sm:text-[3.25rem]">
@@ -48,11 +51,14 @@ export function BoardingPass({ f, action }: { f: FlightRow; action?: ReactNode }
 
         <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-axis pt-4">
           <div>
-            <dt className="text-xs text-muted">Departs</dt>
+            <dt className="text-xs text-muted">{tt.departs}</dt>
             <dd className="font-display text-[1.5rem] leading-tight">{hhmm(f.depart_time)}</dd>
           </div>
           <div className="text-right">
-            <dt className="text-xs text-muted">Arrives{arrives ? `, ${arrives}` : ""}</dt>
+            <dt className="text-xs text-muted">
+              {tt.arrives}
+              {arrives ? `, ${arrives}` : ""}
+            </dt>
             <dd className="font-display text-[1.5rem] leading-tight">{hhmm(f.arrive_time)}</dd>
           </div>
         </dl>
@@ -71,12 +77,12 @@ export function BoardingPass({ f, action }: { f: FlightRow; action?: ReactNode }
         />
         <dl className="flex gap-6 sm:flex-col sm:gap-3">
           <div>
-            <dt className="text-xs text-muted">Flight</dt>
-            <dd className="font-mono text-sm">{f.flight_number ?? "Not set"}</dd>
+            <dt className="text-xs text-muted">{tt.flight}</dt>
+            <dd className="font-mono text-sm">{f.flight_number ?? tt.notSet}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Booking</dt>
-            <dd className="font-mono text-sm">{f.booking_ref ?? "Not set"}</dd>
+            <dt className="text-xs text-muted">{tt.booking}</dt>
+            <dd className="font-mono text-sm">{f.booking_ref ?? tt.notSet}</dd>
           </div>
         </dl>
         {action}

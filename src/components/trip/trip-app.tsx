@@ -11,15 +11,16 @@ import { PlaceForm } from "./place-form";
 import { PlacesView } from "./places-view";
 import { TravelView } from "./travel-view";
 import { useTripState, type TripState } from "./use-trip-state";
-import { momentText, tripMoment } from "@/lib/travel";
+import { tripMoment } from "@/lib/travel";
+import { useI18n } from "@/i18n/client";
 
 export type View = "overview" | "places" | "days" | "budget" | "travel";
-const VIEWS: { id: View; label: string; icon: IconName }[] = [
-  { id: "overview", label: "Overview", icon: "overview" },
-  { id: "places", label: "Places", icon: "places" },
-  { id: "days", label: "Days & map", icon: "days" },
-  { id: "budget", label: "Budget", icon: "budget" },
-  { id: "travel", label: "Travel", icon: "travel" },
+const VIEWS: { id: View; icon: IconName }[] = [
+  { id: "overview", icon: "overview" },
+  { id: "places", icon: "places" },
+  { id: "days", icon: "days" },
+  { id: "budget", icon: "budget" },
+  { id: "travel", icon: "travel" },
 ];
 const isView = (v: string | null): v is View => VIEWS.some((x) => x.id === v);
 
@@ -40,6 +41,8 @@ export function TripApp({
   headerExtra?: ReactNode;
 }) {
   const state = useTripState(initial);
+  const { locale, t: msg } = useI18n();
+  const tt = msg.trip;
   const { data, budget, notice, setNotice } = state;
   const [view, setViewState] = useState<View>("overview");
 
@@ -66,7 +69,16 @@ export function TripApp({
   const t = data.trip;
   const cover = coverPlace(t, data.places);
   const today = useToday(t.timezone);
-  const moment = today ? momentText(tripMoment(t.start_date, t.end_date, today)) : null;
+  const m = today ? tripMoment(t.start_date, t.end_date, today) : null;
+  const moment = !m
+    ? null
+    : m.kind === "before"
+      ? m.days === 1
+        ? tt.tomorrow
+        : tt.inDays(m.days)
+      : m.kind === "during"
+        ? tt.dayOf(m.day, m.of)
+        : tt.tripOver;
   const tall = view === "overview";
 
   return (
@@ -99,7 +111,7 @@ export function TripApp({
           <div className="flex items-center justify-between gap-3 pt-3 sm:pt-4">
             <Link href="/" className="btn btn-glass btn-sm">
               <Icon name="back" size={18} />
-              All trips
+              {tt.allTrips}
             </Link>
             {headerExtra}
           </div>
@@ -122,7 +134,7 @@ export function TripApp({
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem] text-white/90">
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="calendar" size={16} />
-                {dateRangeText(t.start_date, t.end_date)}
+                {dateRangeText(t.start_date, t.end_date, locale)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="people" size={16} />
@@ -133,7 +145,7 @@ export function TripApp({
         </div>
         {cover?.photo_credit && (
           <p className="absolute right-3 bottom-2 hidden max-w-[40%] truncate text-xs text-white/90 sm:block">
-            Photo: {cover.name}, {cover.photo_credit}
+            {tt.photo} {cover.name}, {cover.photo_credit}
             {cover.photo_license ? `, ${cover.photo_license}` : ""}
           </p>
         )}
@@ -146,28 +158,28 @@ export function TripApp({
           className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-line rounded-2xl border border-line bg-surface shadow-[var(--lift)] sm:inline-grid sm:min-w-[520px]"
         >
           <Stat
-            value={eur(budget.total)}
-            label={`estimated total, ${t.travelers.length === 2 ? "both" : "all"}`}
+            value={eur(budget.total, locale)}
+            label={tt.estimatedTotal(t.travelers.length)}
             testId="hdr-total"
             strong
           />
-          <Stat value={eur(budget.perPerson)} label="each" testId="hdr-each" />
+          <Stat value={eur(budget.perPerson, locale)} label={tt.each} testId="hdr-each" />
           <Stat
             value={String(plannedCount(data.plan))}
-            label="places on the plan"
+            label={tt.placesOnPlan}
             testId="hdr-count"
           />
         </dl>
         {cover?.photo_credit && (
           <p className="mt-2 truncate text-xs text-muted sm:hidden">
-            Photo: {cover.name}, {cover.photo_credit}
+            {tt.photo} {cover.name}, {cover.photo_credit}
             {cover.photo_license ? `, ${cover.photo_license}` : ""}
           </p>
         )}
       </div>
 
       <nav
-        aria-label="Sections"
+        aria-label={tt.sections}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-0 lg:bottom-auto lg:mt-6 lg:border-t-0 lg:border-b lg:bg-page lg:pb-0"
       >
         <div className="mx-auto flex max-w-[1320px] lg:gap-1 lg:px-6">
@@ -195,7 +207,7 @@ export function TripApp({
                   strokeWidth={on ? 2 : 1.6}
                   className="lg:h-[18px] lg:w-[18px]"
                 />
-                {v.label}
+                {tt[v.id]}
               </button>
             );
           })}
@@ -211,8 +223,8 @@ export function TripApp({
             onAdd={() => state.openEditor(null)}
           />
         )}
-        {view === "days" && <section aria-label="Plan">{panels.days(state)}</section>}
-        {view === "budget" && <section aria-label="Plan">{panels.budget(state)}</section>}
+        {view === "days" && <section aria-label={tt.plan}>{panels.days(state)}</section>}
+        {view === "budget" && <section aria-label={tt.plan}>{panels.budget(state)}</section>}
         {view === "travel" && <TravelView state={state} />}
       </main>
 
