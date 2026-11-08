@@ -9,6 +9,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["ws"],
   // The whole app sits behind a login, so every page is rendered per request.
   turbopack: {
     rules: {
