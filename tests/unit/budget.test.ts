@@ -118,3 +118,28 @@ describe("budget (BRIEF section 5 acceptance test)", () => {
     expect(tripDayCount("2027-02-06", "2027-02-06")).toBe(1);
   });
 });
+
+describe("meals line", () => {
+  it("names its real person-days", () => {
+    const trip = {
+      usd_to_eur: 0.9,
+      gbp_to_eur: 1.19,
+      buffer_pct: 0,
+      food_usd_per_person_day: 50,
+      travelers: ["A", "B", "C"],
+      start_date: "2027-05-01",
+      end_date: "2027-05-02",
+    };
+    const meals = {
+      name: "Meals, per person per day (16 person-days)",
+      currency: "USD",
+      unit: 0,
+      qty: 0,
+      checked: false,
+      kind: "meals",
+    };
+    const b = computeBudget(trip, [meals], [], {});
+    expect(b.fixed[0].name).toBe("Meals, per person per day (6 person-days)");
+    expect(b.fixed[0].eur).toBeCloseTo(50 * 6 * 0.9, 6);
+  });
+});

@@ -28,6 +28,8 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // This device only: with one shared account, signing out on one phone must not
+  // sign out the other person.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

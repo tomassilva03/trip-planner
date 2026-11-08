@@ -12,7 +12,7 @@ const uuid = z.string().uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const price = z.number().finite().min(0).max(100_000).nullable();
 
-const fail = (error: string): ActionResult => ({ ok: false, error });
+const fail = (error: string) => ({ ok: false as const, error });
 const done = (res: { error: { message: string } | null }): ActionResult =>
   res.error ? fail(res.error.message) : { ok: true };
 
@@ -127,4 +127,108 @@ export async function updateTripNumbers(input: z.infer<typeof RatesInput>): Prom
   if (!Object.keys(patch).length) return { ok: true };
   const db = await session();
   return done(await db.from("trips").update(patch).eq("id", tripId));
+}
+
+const CATEGORY_NAMES = [
+  "Views & landmarks",
+  "Parks & walks",
+  "Museums",
+  "Food",
+  "Shopping",
+  "Nightlife",
+  "Games & shows",
+  "Activities",
+] as const;
+
+const PlaceInput = z
+  .object({
+    name: z.string().trim().min(1, "Give the place a name").max(200),
+    category: z.enum(CATEGORY_NAMES),
+    description: z.string().trim().max(2000).nullable(),
+    cost_usd_pp: price,
+    cost_note: z.string().trim().max(1000).nullable(),
+    lat: z.number().finite().min(-90).max(90).nullable(),
+    lng: z.number().finite().min(-180).max(180).nullable(),
+    off_map: z.boolean(),
+    fixed_date: isoDate.nullable(),
+  })
+  .refine((p) => (p.lat === null) === (p.lng === null), "Location needs both coordinates");
+
+export type PlaceFields = z.infer<typeof PlaceInput>;
+export type PlaceResult = { ok: true; id: string } | { ok: false; error: string };
+
+const blankToNull = (p: PlaceFields): PlaceFields => ({
+  ...p,
+  description: p.description || null,
+  cost_note: p.cost_note || null,
+});
+
+async function checkFixedDate(
+  db: Awaited<ReturnType<typeof session>>,
+  tripId: string,
+  fixed: string | null,
+) {
+  if (!fixed) return null;
+  const { data: t } = await db
+    .from("trips")
+    .select("start_date, end_date")
+    .eq("id", tripId)
+    .maybeSingle();
+  if (!t) return "Trip not found";
+  if (fixed < t.start_date || fixed > t.end_date) return "The fixed date must be a trip day";
+  return null;
+}
+
+export async function createPlace(tripId: string, fields: PlaceFields): Promise<PlaceResult> {
+  const id = uuid.safeParse(tripId);
+  const parsed = PlaceInput.safeParse(fields);
+  if (!id.success) return fail("Invalid trip");
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form");
+  const db = await session();
+  const bad = await checkFixedDate(db, id.data, parsed.data.fixed_date);
+  if (bad) return fail(bad);
+  const { data, error } = await db
+    .from("places")
+    .insert({ ...blankToNull(parsed.data), trip_id: id.data })
+    .select("id")
+    .single();
+  if (error) return fail(error.message);
+  return { ok: true, id: data.id };
+}
+
+export async function updatePlace(placeId: string, fields: PlaceFields): Promise<PlaceResult> {
+  const id = uuid.safeParse(placeId);
+  const parsed = PlaceInput.safeParse(fields);
+  if (!id.success) return fail("Invalid place");
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form");
+  const db = await session();
+  const { data: cur } = await db.from("places").select("trip_id").eq("id", id.data).maybeSingle();
+  if (!cur) return fail("Place not found");
+  const bad = await checkFixedDate(db, cur.trip_id, parsed.data.fixed_date);
+  if (bad) return fail(bad);
+  // A new fixed date takes the place off any other day.
+  if (parsed.data.fixed_date) {
+    await db
+      .from("plan_items")
+      .delete()
+      .eq("place_id", id.data)
+      .neq("day_date", parsed.data.fixed_date);
+  }
+  const res = await db.from("places").update(blankToNull(parsed.data)).eq("id", id.data);
+  return res.error ? fail(res.error.message) : { ok: true, id: id.data };
+}
+
+export async function deletePlace(placeId: string): Promise<ActionResult> {
+  const id = uuid.safeParse(placeId);
+  if (!id.success) return fail("Invalid place");
+  const db = await session();
+  const { data: cur } = await db
+    .from("places")
+    .select("photo_path")
+    .eq("id", id.data)
+    .maybeSingle();
+  const res = await db.from("places").delete().eq("id", id.data);
+  if (res.error) return fail(res.error.message);
+  if (cur?.photo_path) await db.storage.from("place-photos").remove([cur.photo_path]);
+  return { ok: true };
 }

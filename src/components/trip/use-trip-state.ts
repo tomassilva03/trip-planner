@@ -31,6 +31,12 @@ export function useTripState(initial: TripData) {
     setDataState(next);
   }, []);
 
+  // Place editor: a place id, "new", or closed.
+  const [editing, setEditing] = useState<string | null>(null);
+  const openEditor = useCallback((placeId: string | null) => setEditing(placeId ?? "new"), []);
+  const closeEditor = useCallback(() => setEditing(null), []);
+  const get = useCallback(() => dataRef.current, []);
+
   const say = useCallback((text: string, kind: Notice["kind"] = "error") => {
     setNotice({ id: Date.now(), text, kind });
   }, []);
@@ -119,7 +125,11 @@ export function useTripState(initial: TripData) {
 
   return {
     data,
+    get,
     setData,
+    editing,
+    openEditor,
+    closeEditor,
     day,
     setDay,
     actions,

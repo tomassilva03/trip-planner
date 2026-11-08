@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { eur } from "@/lib/format";
 import { dateRangeText, type Plan } from "@/lib/trip";
 import type { TripData } from "@/lib/data";
+import { PlaceForm } from "./place-form";
 import { PlacesView } from "./places-view";
 import { useTripState, type TripState } from "./use-trip-state";
 
@@ -25,14 +26,10 @@ export function TripApp({
   initial,
   panels,
   headerExtra,
-  onEditPlace,
-  onAddPlace,
 }: {
   initial: TripData;
   panels: PanelRenderers;
   headerExtra?: ReactNode;
-  onEditPlace?: (s: TripState, placeId: string) => void;
-  onAddPlace?: (s: TripState) => void;
 }) {
   const state = useTripState(initial);
   const { data, budget, notice, setNotice } = state;
@@ -103,8 +100,8 @@ export function TripApp({
         <div className={view === "places" ? "" : "hidden lg:block"}>
           <PlacesView
             state={state}
-            onEdit={onEditPlace ? (id) => onEditPlace(state, id) : undefined}
-            onAdd={onAddPlace ? () => onAddPlace(state) : undefined}
+            onEdit={state.openEditor}
+            onAdd={() => state.openEditor(null)}
           />
         </div>
         <aside
@@ -158,6 +155,15 @@ export function TripApp({
           </button>
         ))}
       </nav>
+
+      {state.editing && (
+        <PlaceForm
+          key={state.editing}
+          state={state}
+          placeId={state.editing === "new" ? null : state.editing}
+          onClose={state.closeEditor}
+        />
+      )}
 
       <div
         aria-live="assertive"

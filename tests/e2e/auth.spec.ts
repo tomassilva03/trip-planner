@@ -57,3 +57,19 @@ test.describe("auth", () => {
     await expect(page).toHaveURL(/\/api-does-not-matter$/);
   });
 });
+
+test("signing out on one device keeps the other signed in", async ({ browser }) => {
+  const a = await browser.newPage();
+  const b = await browser.newPage({ storageState: undefined });
+  await login(a);
+  await expect(a).toHaveURL(/\/$/);
+  const other = await browser.newContext();
+  const c = await other.newPage();
+  await login(c);
+  await expect(c).toHaveURL(/\/$/);
+  await a.getByRole("button", { name: "Sign out" }).click();
+  await expect(a).toHaveURL(/\/login$/);
+  await c.reload();
+  await expect(c.getByRole("heading", { name: "Trips" })).toBeVisible();
+  await Promise.all([a.close(), b.close(), other.close()]);
+});

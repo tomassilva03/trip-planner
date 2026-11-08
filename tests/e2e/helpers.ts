@@ -27,5 +27,10 @@ export const card = (page: Page, name: string) =>
 /** On phones the places grid is its own tab. */
 export async function showPlaces(page: Page) {
   const nav = page.getByRole("navigation", { name: "Sections" });
-  if (await nav.isVisible()) await nav.getByRole("button", { name: "Places" }).click();
+  if (!(await nav.isVisible())) return;
+  // Retry: a tap that lands before hydration is lost.
+  await expect(async () => {
+    await nav.getByRole("button", { name: "Places" }).click();
+    await expect(page.getByLabel("Search places")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 }

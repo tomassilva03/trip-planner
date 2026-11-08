@@ -91,7 +91,10 @@ export function computeBudget(
     const currency = (meals ? "USD" : it.currency) as Currency;
     return {
       id: it.id,
-      name: it.name,
+      // The meals line always states its real person-days, whatever the stored name says.
+      name: meals
+        ? `${it.name.replace(/\s*\(\d+(\.\d+)? person-days\)\s*$/, "")} (${qty} person-days)`
+        : it.name,
       currency,
       unit,
       qty,
