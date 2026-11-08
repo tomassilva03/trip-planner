@@ -40,3 +40,24 @@ for (const scheme of ["light", "dark"] as const)
       expect(await scan(page)).toEqual([]);
     });
   });
+
+test("accessibility in Portuguese: trip list, overview, places and budget", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await loginOk(page);
+  await context.addCookies([{ name: "lang", value: "pt", url: baseURL! }]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Viagens" })).toBeVisible();
+  expect(await scan(page)).toEqual([]);
+  await page.getByRole("link", { name: /New York, Feb 2027/ }).click();
+  await expect(page.getByRole("heading", { name: "New York, Feb 2027" })).toBeVisible();
+  const id = page.url().match(/trips\/([0-9a-f-]+)/)![1];
+  for (const view of ["overview", "places", "budget"]) {
+    await page.goto(`/trips/${id}?view=${view}`);
+    await expect(page.getByRole("heading", { name: "New York, Feb 2027" })).toBeVisible();
+    await page.waitForLoadState("load");
+    expect(await scan(page), view).toEqual([]);
+  }
+});
