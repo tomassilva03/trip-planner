@@ -1,6 +1,7 @@
 "use client";
 import { updateTripNumbers } from "@/app/trips/[id]/actions";
 import type { BudgetLine } from "@/lib/budget";
+import { RatesButton } from "@/components/rates-button";
 import { eur, eurCents, money } from "@/lib/format";
 import { dayLabel } from "@/lib/trip";
 import { NumberField } from "./number-field";
@@ -54,40 +55,50 @@ export function BudgetPanel({ state }: { state: TripState }) {
         {people === 1 ? "person" : "people"}.
       </p>
 
-      <div className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-raised p-3 ring-1 ring-line sm:grid-cols-4">
-        <NumberField
-          label="USD to EUR"
-          value={t.usd_to_eur}
-          min={0.01}
-          max={10}
-          step="0.01"
-          onCommit={(v) => setNumber("usd_to_eur", v)}
-        />
-        <NumberField
-          label="GBP to EUR"
-          value={t.gbp_to_eur}
-          min={0.01}
-          max={10}
-          step="0.01"
-          onCommit={(v) => setNumber("gbp_to_eur", v)}
-        />
-        <NumberField
-          label="Meals $ per person per day"
-          value={t.food_usd_per_person_day}
-          min={0}
-          max={10000}
-          step="5"
-          className="w-full"
-          onCommit={(v) => setNumber("food_usd_per_person_day", v)}
-        />
-        <NumberField
-          label="Buffer %"
-          value={t.buffer_pct}
-          min={0}
-          max={100}
-          step="1"
-          className="w-full"
-          onCommit={(v) => setNumber("buffer_pct", v)}
+      <div className="my-4 flex flex-col gap-3 rounded-xl bg-raised p-3 ring-1 ring-line">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <NumberField
+            label="USD to EUR"
+            value={t.usd_to_eur}
+            min={0.01}
+            max={10}
+            onCommit={(v) => setNumber("usd_to_eur", v)}
+          />
+          <NumberField
+            label="GBP to EUR"
+            value={t.gbp_to_eur}
+            min={0.01}
+            max={10}
+            onCommit={(v) => setNumber("gbp_to_eur", v)}
+          />
+          <NumberField
+            label="Meals $ per person per day"
+            value={t.food_usd_per_person_day}
+            min={0}
+            max={10000}
+            step="5"
+            className="w-full"
+            onCommit={(v) => setNumber("food_usd_per_person_day", v)}
+          />
+          <NumberField
+            label="Buffer %"
+            value={t.buffer_pct}
+            min={0}
+            max={100}
+            step="1"
+            className="w-full"
+            onCommit={(v) => setNumber("buffer_pct", v)}
+          />
+        </div>
+        <RatesButton
+          onRates={(r) => {
+            // The request takes a moment: start from the latest state, not this render's.
+            const cur = state.get();
+            const rates = { usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur };
+            run({ ...cur, trip: { ...cur.trip, ...rates } }, () =>
+              updateTripNumbers({ tripId: cur.trip.id, ...rates }),
+            );
+          }}
         />
       </div>
 

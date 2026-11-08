@@ -106,6 +106,10 @@ photos and map then open without signal (read only).
   [openrouteservice.org](https://openrouteservice.org/dev/#/signup) only if that server is slow.
   Routes are cached in the `route_cache` table, so each leg is fetched once.
 - **Map tiles:** OpenFreeMap needs no key. MapTiler is not used.
+- **Exchange rates:** "Use today's rate" (Budget and trip settings) fetches the European Central
+  Bank's reference rates from [Frankfurter](https://frankfurter.dev), which needs no key. It only
+  fills the USD and GBP fields when pressed; the rates stay yours to edit, and nothing updates on
+  its own.
 - **WIKIMEDIA_CONTACT** (local only): see step 3.
 
 ## Security and the shared account

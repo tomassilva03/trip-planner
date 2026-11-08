@@ -86,4 +86,47 @@ test.describe("budget", () => {
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,706");
     await saved(page);
   });
+
+  test("today's ECB rates fill the rate fields and are saved", async ({ page }) => {
+    // The real ECB rate changes every day: answer with a fixed one.
+    await page.route("**/api/rates", (r) =>
+      r.fulfill({ json: { usd_to_eur: 0.8957, gbp_to_eur: 1.1988, date: "2026-11-06" } }),
+    );
+    await openNewYork(page);
+    await showBudget(page);
+    await page.getByRole("button", { name: /Use today.s rate/ }).click();
+    await expect(page.getByTestId("rates-status")).toHaveText(
+      "ECB rates of 6 Nov 2026: $1 = €0.8957, £1 = €1.1988.",
+    );
+    await expect(page.getByLabel("USD to EUR", { exact: true })).toHaveValue("0.8957");
+    await expect(page.getByLabel("GBP to EUR", { exact: true })).toHaveValue("1.1988");
+    await expect(page.getByTestId("budget-total")).not.toHaveText("€4,706");
+    await saved(page);
+    await page.reload();
+    await showBudget(page);
+    await expect(page.getByLabel("USD to EUR", { exact: true })).toHaveValue("0.8957");
+
+    // Put the seed rates back.
+    await setField(page, "USD to EUR", "0.9");
+    await setField(page, "GBP to EUR", "1.19");
+    await expect(page.getByText("€4,705.78")).toBeVisible();
+    await saved(page);
+  });
+
+  test("a failed rate lookup says so and keeps the rates", async ({ page }) => {
+    await page.route("**/api/rates", (r) =>
+      r.fulfill({
+        status: 502,
+        json: { error: "Today's rates are unavailable. Type the rates in instead." },
+      }),
+    );
+    await openNewYork(page);
+    await showBudget(page);
+    await page.getByRole("button", { name: /Use today.s rate/ }).click();
+    await expect(page.getByTestId("rates-status")).toHaveText(
+      "Today's rates are unavailable. Type the rates in instead.",
+    );
+    await expect(page.getByLabel("USD to EUR", { exact: true })).toHaveValue("0.9");
+    await expect(page.getByTestId("budget-total")).toHaveText("€4,706");
+  });
 });

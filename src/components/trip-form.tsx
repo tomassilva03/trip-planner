@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { TripFields, TripResult } from "@/app/trips/trip-actions";
 import { LocationSearch } from "@/components/location-search";
+import { RatesButton } from "@/components/rates-button";
 import { tripDays } from "@/lib/trip";
 
 const input = "field";
@@ -81,6 +82,8 @@ export function TripForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Bumped when today's rates are filled in, so the rate fields show the new values.
+  const [ratesKey, setRatesKey] = useState(0);
   const set = <K extends keyof TripFields>(k: K, v: TripFields[K]) => {
     setSaved(false);
     setF((x) => ({ ...x, [k]: v }));
@@ -304,17 +307,17 @@ export function TripForm({
         <h2 className="font-display text-xl">Money</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Num
+            key={`usd-${ratesKey}`}
             name="USD to EUR"
             value={f.usd_to_eur}
             max={10}
-            step="0.01"
             onChange={(v) => set("usd_to_eur", v)}
           />
           <Num
+            key={`gbp-${ratesKey}`}
             name="GBP to EUR"
             value={f.gbp_to_eur}
             max={10}
-            step="0.01"
             onChange={(v) => set("gbp_to_eur", v)}
           />
           <Num
@@ -332,7 +335,18 @@ export function TripForm({
             onChange={(v) => set("food_usd_per_person_day", v)}
           />
         </div>
-        <p className="text-xs text-muted">Rates are your own assumptions; change them any time.</p>
+        <RatesButton
+          after={`Press “${submitLabel}” to keep them.`}
+          onRates={(r) => {
+            setSaved(false);
+            setF((x) => ({ ...x, usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur }));
+            setRatesKey((k) => k + 1);
+          }}
+        />
+        <p className="text-xs text-muted">
+          Rates are your own assumptions; change them any time. Today’s rate is the European Central
+          Bank’s; a card usually charges a little more.
+        </p>
       </section>
 
       {extra}
