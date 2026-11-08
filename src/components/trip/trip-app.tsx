@@ -64,7 +64,11 @@ export function TripApp({
     }`;
 
   return (
-    <div data-view={view} className="min-h-dvh pb-24 lg:pb-0">
+    <div
+      data-view={view}
+      data-saving={state.saving ? "true" : "false"}
+      className="min-h-dvh pb-24 lg:pb-0"
+    >
       <header className="border-b border-line bg-[color-mix(in_srgb,var(--page)_94%,transparent)] backdrop-blur lg:sticky lg:top-0 lg:z-30">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
           <div className="min-w-0">

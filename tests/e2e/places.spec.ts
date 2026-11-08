@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { card, openNewYork, showPlaces } from "./helpers";
+import { card, openNewYork, showPlaces, saved } from "./helpers";
 
 // Tests share one database, so they run in order and undo their own changes.
 test.describe.configure({ mode: "serial" });
@@ -54,7 +54,7 @@ test.describe("trip list and places", () => {
       "true",
     );
     await expect(page.getByTestId("hdr-count")).toHaveText("26");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
     await page.reload();
     await showPlaces(page);
     await expect(page.getByTestId("hdr-count")).toHaveText("26");
@@ -63,7 +63,7 @@ test.describe("trip list and places", () => {
     await expect(page.getByTestId("hdr-count")).toHaveText("26");
     await card(page, "The Met").getByRole("button", { name: "Remove from Sun 7" }).click();
     await expect(page.getByTestId("hdr-count")).toHaveText("25");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId("hdr-count")).toHaveText("25");
   });
@@ -76,7 +76,7 @@ test.describe("trip list and places", () => {
     await expect(met.getByRole("button", { name: "Tomás vote for The Met: Yes" })).toBeVisible();
     await met.getByRole("button", { name: /^Inês vote/ }).click();
     await expect(met.getByText("Both yes")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await saved(page);
 
     // A second device sees the same votes.
     const other = await browser.newPage();
@@ -99,7 +99,7 @@ test.describe("trip list and places", () => {
       await met.getByRole("button", { name: /^Inês vote/ }).click();
       await expect(met.getByRole("button", { name: `Inês vote for The Met: ${v}` })).toBeVisible();
     }
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 
   test("typing a price updates the total", async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe("trip list and places", () => {
     await price.press("Enter");
     // 50 x 2 x 0.90 x 1.10 = 99 more: 4,705.78 + 99 = 4,804.78
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,805");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
     await page.reload();
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,805");
     await showPlaces(page);
@@ -119,6 +119,6 @@ test.describe("trip list and places", () => {
     await again.fill("");
     await again.press("Enter");
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,706");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { card, openNewYork, showPlaces } from "./helpers";
+import { card, openNewYork, showPlaces, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -65,7 +65,7 @@ test.describe("days and map", () => {
       .click();
     await expect(warn).toHaveCount(0);
     await expect(page.locator(".map-pin")).toHaveCount(1);
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 
   test("move up, move down and remove redraw and persist", async ({ page }) => {
@@ -90,7 +90,7 @@ test.describe("days and map", () => {
     ]);
     const link = page.getByRole("link", { name: /Open this day in Google Maps/ });
     await expect(link).toHaveAttribute("href", /destination=5th\+Avenue\+New\+York/);
-    await page.waitForLoadState("networkidle");
+    await saved(page);
     await page.reload();
     await showDays(page);
     await dayTab(page, "Sun 7").click();
@@ -111,7 +111,7 @@ test.describe("days and map", () => {
     await expect(page.getByTestId("day-summary")).toContainText("4 stops");
     await showPlaces(page);
     await card(page, "Central Park").getByRole("button", { name: "Add to Sun 7" }).click();
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 
   test("drag and drop reorders stops", async ({ page }, info) => {
@@ -143,6 +143,6 @@ test.describe("days and map", () => {
       ]);
     await page.getByRole("button", { name: "Move Brooklyn Bridge walk later" }).click();
     await page.getByRole("button", { name: "Move Brooklyn Bridge walk later" }).click();
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 });

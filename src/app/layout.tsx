@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { OfflineBanner, ServiceWorker } from "@/components/pwa";
 
 export const metadata: Metadata = {
   title: { default: "Trip planner", template: "%s · Trip planner" },
@@ -19,7 +20,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <OfflineBanner />
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

@@ -7,6 +7,7 @@
  *   npm run photos -- --force       look again for every place (replaces photos)
  *   npm run photos -- --trip <id>   one trip only
  *   npm run photos -- --dry-run     report matches without downloading
+ *   npm run photos -- --only "Central Park"   (re)fetch places whose name contains this
  *
  * Places with no fixed location (pizza crawl, bagels, comedy club, rooftop bar) are skipped:
  * they keep the category illustration until you upload your own photo.
@@ -21,6 +22,7 @@ const args = process.argv.slice(2);
 const force = args.includes("--force");
 const dryRun = args.includes("--dry-run");
 const tripArg = args.includes("--trip") ? args[args.indexOf("--trip") + 1] : null;
+const onlyArg = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 
 const BUCKET = "place-photos";
 const WIDTH = 800;
@@ -120,7 +122,8 @@ async function tryArticle(title: string, at: [number, number] | null, strict: bo
   const a = await articleImage(title);
   if (!a) return null;
   // An exact title without coordinates is fine; search hits must be near the pin.
-  if (at && (strict ? !near(a, at) : a.at !== null && !near(a, at))) return null;
+  // Big places (parks) have their article pin far from ours, so exact titles get 5 km.
+  if (at && (strict ? !near(a, at) : a.at !== null && !near(a, at, 5))) return null;
   return fileInfo(a.file, `Wikipedia: ${a.title}`);
 }
 
@@ -204,7 +207,8 @@ async function main() {
       .select("id, name, lat, lng, off_map, photo_path")
       .eq("trip_id", trip.id)
       .order("created_at");
-    if (!force) q = q.is("photo_path", null);
+    if (onlyArg) q = q.ilike("name", `%${onlyArg}%`);
+    else if (!force) q = q.is("photo_path", null);
     const { data: places, error: pErr } = await q;
     if (pErr) throw pErr;
 

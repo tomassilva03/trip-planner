@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { card, loginOk, openNewYork, showPlaces } from "./helpers";
+import { card, loginOk, openNewYork, showPlaces, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -78,7 +78,7 @@ test.describe("create and edit", () => {
     await expect(table).toContainText("Belém Tower (Sat 1)");
     await expect(table).not.toContainText("Top of the Rock");
     await expect(table).toContainText("(6 person-days)");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
 
     // Edit the place: price and fixed date.
     await showPlaces(page);

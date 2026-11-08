@@ -109,7 +109,7 @@ export function PlacesView({
           onClick={() => setCategory("all")}
           className={chip(category === "all")}
         >
-          All <span className="text-muted">{data.places.length}</span>
+          All <span className="text-ink-2">{data.places.length}</span>
         </button>
         {CATEGORIES.filter((c) => counts[c.name]).map((c) => (
           <button
@@ -122,7 +122,7 @@ export function PlacesView({
             <span style={{ color: `var(--c-${c.key})` }}>
               <CategoryIcon category={c.name} size={14} />
             </span>
-            {c.name} <span className="text-muted">{counts[c.name]}</span>
+            {c.name} <span className="text-ink-2">{counts[c.name]}</span>
           </button>
         ))}
       </div>

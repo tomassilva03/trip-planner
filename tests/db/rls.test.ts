@@ -89,9 +89,15 @@ describe("signed in", () => {
       .single();
     const vote = { place_id: place!.id, person: "Tomás", value: 1 };
     expect((await db.from("votes").upsert(vote)).error).toBeNull();
-    const { data } = await db.from("votes").select("value").eq("place_id", place!.id);
+    const { data } = await db
+      .from("votes")
+      .select("value")
+      .eq("place_id", place!.id)
+      .eq("person", "Tomás");
     expect(data).toEqual([{ value: 1 }]);
-    expect((await db.from("votes").delete().eq("place_id", place!.id)).error).toBeNull();
+    expect(
+      (await db.from("votes").delete().eq("place_id", place!.id).eq("person", "Tomás")).error,
+    ).toBeNull();
   });
 
   it("updates a trip setting", async () => {

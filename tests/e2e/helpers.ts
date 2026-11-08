@@ -34,3 +34,8 @@ export async function showPlaces(page: Page) {
     await expect(page.getByLabel("Search places")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
 }
+
+/** Waits until every change on the trip page has been saved. */
+export async function saved(page: Page) {
+  await expect(page.locator("[data-saving]")).toHaveAttribute("data-saving", "false");
+}

@@ -22,6 +22,7 @@ import { kmText, usd } from "@/lib/format";
 import { dayLegs, dayWarnings, googleDayUrl, hotelPoint, isMapped, type Leg } from "@/lib/geo";
 import { dayLabel, dayLabelLong, effectivePrice, type Place } from "@/lib/trip";
 import { DayMap, type MapStop } from "./day-map";
+import { SaveMapButton } from "./save-map-button";
 import type { TripState } from "./use-trip-state";
 
 /** Walking routes for the short legs, fetched once per leg and kept for the session. */
@@ -245,7 +246,7 @@ export function DaysPanel({ state }: { state: TripState }) {
               }`}
             >
               {dayLabel(d)}
-              <small className={`block text-[11px] ${on ? "opacity-85" : "text-muted"}`}>
+              <small className={`block text-[11px] ${on ? "" : "text-muted"}`}>
                 {c} stop{c === 1 ? "" : "s"}
               </small>
             </button>
@@ -300,29 +301,36 @@ export function DaysPanel({ state }: { state: TripState }) {
         (or Ctrl + scroll) to move the map.
       </p>
 
+      <SaveMapButton
+        points={[
+          ...(hotel ? [hotel] : []),
+          ...data.places.filter(isMapped).map((p) => [p.lat!, p.lng!] as [number, number]),
+        ]}
+      />
+
       {stops.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-axis p-5 text-center text-ink-2">
           Nothing planned for this day yet. Add places with the day buttons on each card.
         </div>
       ) : (
-        <ol className="mt-3" aria-label={`Stops on ${dayLabel(day)}`}>
-          <li className="grid grid-cols-[28px_1fr] items-center gap-2 border-b border-grid py-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[11px] font-bold text-page">
-              H
-            </span>
-            <div>
-              <div className="text-sm">{trip.hotel_name ?? "Hotel"}</div>
-              <div className="text-xs text-muted">
-                {hotel ? "Start of the day" : "No hotel location set"}
+        <DndContext
+          id="day-stops"
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+        >
+          <ol className="mt-3" aria-label={`Stops on ${dayLabel(day)}`}>
+            <li className="grid grid-cols-[28px_1fr] items-center gap-2 border-b border-grid py-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ink text-[11px] font-bold text-page">
+                H
+              </span>
+              <div>
+                <div className="text-sm">{trip.hotel_name ?? "Hotel"}</div>
+                <div className="text-xs text-muted">
+                  {hotel ? "Start of the day" : "No hotel location set"}
+                </div>
               </div>
-            </div>
-          </li>
-          <DndContext
-            id="day-stops"
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={onDragEnd}
-          >
+            </li>
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
               {stops.map((p, i) => (
                 <SortableStop
@@ -337,8 +345,8 @@ export function DaysPanel({ state }: { state: TripState }) {
                 />
               ))}
             </SortableContext>
-          </DndContext>
-        </ol>
+          </ol>
+        </DndContext>
       )}
 
       {gUrl && (

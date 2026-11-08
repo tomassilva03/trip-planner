@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openNewYork, showPlaces } from "./helpers";
+import { openNewYork, showPlaces, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -44,7 +44,7 @@ test.describe("budget", () => {
     // GBP 1.30: +0.11 x 50 x 1.1 = +6.05 -> 4,870.23
     await setField(page, "GBP to EUR", "1.3");
     await expect(page.getByText("€4,870.23")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await saved(page);
     await page.reload();
     await showBudget(page);
     await expect(page.getByText("€4,870.23")).toBeVisible();
@@ -56,7 +56,7 @@ test.describe("budget", () => {
     // Out-of-range values are ignored.
     await setField(page, "USD to EUR", "0");
     await expect(page.getByLabel("USD to EUR", { exact: true })).toHaveValue("0.9");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 
   test("a price typed on a card updates the day cost and the budget", async ({ page }) => {
@@ -84,6 +84,6 @@ test.describe("budget", () => {
     await price.fill("");
     await price.press("Enter");
     await expect(page.getByTestId("hdr-total")).toHaveText("€4,706");
-    await page.waitForLoadState("networkidle");
+    await saved(page);
   });
 });
