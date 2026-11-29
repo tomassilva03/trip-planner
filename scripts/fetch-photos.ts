@@ -24,6 +24,18 @@ const dryRun = args.includes("--dry-run");
 const tripArg = args.includes("--trip") ? args[args.indexOf("--trip") + 1] : null;
 const onlyArg = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 
+/**
+ * Places whose name is an activity, not a subject with its own article: the Wikipedia
+ * article to take the photo from. Tried first, by exact title, without the distance check.
+ */
+const HINTS: Record<string, string> = {
+  "9/11 Memorial and Financial District": "National September 11 Memorial & Museum",
+  "Knicks vs Charlotte Hornets": "Madison Square Garden",
+  "Rangers vs Islanders": "Madison Square Garden",
+  "TKTS Broadway tickets": "TKTS",
+  "Chinatown dumplings": "Chinatown, Manhattan",
+};
+
 const BUCKET = "place-photos";
 const WIDTH = 800;
 const UA = `trip-planner/1.0 (private, non-commercial${
@@ -132,6 +144,11 @@ async function findPhoto(
   city: string | null,
   at: [number, number] | null,
 ): Promise<Photo | null> {
+  // 0. A hand-picked article for places named after an activity.
+  if (HINTS[name]) {
+    const photo = await tryArticle(HINTS[name], null, false);
+    if (photo) return photo;
+  }
   // 1. An article titled like the place ("Top of the Rock", "MoMA" -> redirect).
   for (const t of [name, city ? `${name} (${city})` : "", city ? `${name}, ${city}` : ""]) {
     if (!t) continue;
@@ -213,7 +230,7 @@ async function main() {
     if (pErr) throw pErr;
 
     for (const p of places ?? []) {
-      if (!wantsPhoto(p)) {
+      if (!wantsPhoto(p) && !HINTS[p.name]) {
         log({ trip: trip.name, place: p.name, result: "skipped: no fixed location" });
         continue;
       }
