@@ -35,6 +35,8 @@ type Props = {
   onVote: (placeId: string, person: string) => void;
   onPrice: (placeId: string, price: number | null) => void;
   onEdit?: (placeId: string) => void;
+  /** View-only login: show the day, votes and price without controls. */
+  readOnly?: boolean;
   /** List layout: one compact row, with a day menu in place of the day buttons. */
   list?: boolean;
 };
@@ -83,6 +85,43 @@ function PriceInput({
   );
 }
 
+/** One traveller's vote: a button that cycles it, or a plain label for a viewer. */
+function VoteChip({
+  person,
+  value,
+  label,
+  onVote,
+  className,
+}: {
+  person: string;
+  value: number;
+  label: string;
+  onVote?: () => void;
+  className: string;
+}) {
+  const { t: msg } = useI18n();
+  const body = (
+    <>
+      {person} <b className="font-medium">{msg.places.vote[value]}</b>
+      {VOTE_MARK[value] && (
+        <span aria-hidden="true" className="text-xs">
+          {VOTE_MARK[value]}
+        </span>
+      )}
+    </>
+  );
+  const cls = `inline-flex min-h-11 items-center gap-1.5 rounded-full border ${className} ${VOTE_STYLE[value]}`;
+  return onVote ? (
+    <button type="button" onClick={onVote} aria-label={label} className={cls}>
+      {body}
+    </button>
+  ) : (
+    <span aria-label={label} role="img" className={`${cls} hover:border-[inherit]`}>
+      {body}
+    </span>
+  );
+}
+
 function PlaceCardInner({
   place,
   days,
@@ -94,6 +133,7 @@ function PlaceCardInner({
   onVote,
   onPrice,
   onEdit,
+  readOnly = false,
   list = false,
 }: Props) {
   const price = effectivePrice(place);
@@ -175,46 +215,52 @@ function PlaceCardInner({
         </div>
 
         <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1 lg:max-w-[460px] lg:justify-end">
-          <label className="sr-only" htmlFor={`day-${place.id}`}>
-            {tp.dayFor(place.name)}
-          </label>
-          <select
-            id={`day-${place.id}`}
-            value={plannedDay ?? ""}
-            onChange={(e) => {
-              const d = e.target.value;
-              if (d) onAssign(place.id, d);
-              else if (plannedDay) onAssign(place.id, plannedDay);
-            }}
-            className={`field h-11 w-auto pr-8 ${plannedDay ? "border-ink font-medium" : ""}`}
-          >
-            <option value="">{tp.notOnPlan}</option>
-            {days.map((d) => (
-              <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
-                {dayLabelLong(d, locale)}
-              </option>
-            ))}
-          </select>
+          {readOnly ? (
+            <span
+              className={`inline-flex h-11 items-center rounded-[10px] border px-3 text-[0.9375rem] ${
+                plannedDay ? "border-ink font-medium" : "border-line text-ink-2"
+              }`}
+            >
+              {plannedDay ? dayLabelLong(plannedDay, locale) : tp.notOnPlan}
+            </span>
+          ) : (
+            <>
+              <label className="sr-only" htmlFor={`day-${place.id}`}>
+                {tp.dayFor(place.name)}
+              </label>
+              <select
+                id={`day-${place.id}`}
+                value={plannedDay ?? ""}
+                onChange={(e) => {
+                  const d = e.target.value;
+                  if (d) onAssign(place.id, d);
+                  else if (plannedDay) onAssign(place.id, plannedDay);
+                }}
+                className={`field h-11 w-auto pr-8 ${plannedDay ? "border-ink font-medium" : ""}`}
+              >
+                <option value="">{tp.notOnPlan}</option>
+                {days.map((d) => (
+                  <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
+                    {dayLabelLong(d, locale)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           {travelers.map((t) => {
             const v = votes?.[t] ?? 0;
             return (
-              <button
+              <VoteChip
                 key={t}
-                type="button"
-                onClick={() => onVote(place.id, t)}
-                aria-label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[0.9375rem] ${VOTE_STYLE[v]}`}
-              >
-                {t} <b className="font-medium">{tp.vote[v]}</b>
-                {VOTE_MARK[v] && (
-                  <span aria-hidden="true" className="text-xs">
-                    {VOTE_MARK[v]}
-                  </span>
-                )}
-              </button>
+                person={t}
+                value={v}
+                label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
+                onVote={readOnly ? undefined : () => onVote(place.id, t)}
+                className="px-3 text-[0.9375rem]"
+              />
             );
           })}
-          <PriceInput key={`${place.id}:${price}`} place={place} onPrice={onPrice} />
+          {!readOnly && <PriceInput key={`${place.id}:${price}`} place={place} onPrice={onPrice} />}
           <span className="flex items-center gap-3 text-sm">
             <a
               className="link"
@@ -323,48 +369,60 @@ function PlaceCardInner({
           <p className="border-l-2 border-axis pl-2 text-xs text-muted">{place.cost_note}</p>
         )}
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tp.planDayFor(place.name)}>
-          {days.map((d) => {
-            const on = plannedDay === d;
-            const allowed = canBeOnDay(place, d);
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                disabled={!allowed}
-                aria-label={on ? tp.removeFrom(dayLabel(d, locale)) : tp.addTo(dayLabel(d, locale))}
-                onClick={() => onAssign(place.id, d)}
-                className={`num min-h-11 min-w-[3.5rem] rounded-[10px] border px-2 text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
-                  on
-                    ? "border-ink bg-ink font-medium text-page"
-                    : "border-line bg-surface text-ink-2 hover:border-[var(--border-strong)] hover:text-ink"
-                }`}
-              >
-                {dayLabel(d, locale)}
-              </button>
-            );
-          })}
-        </div>
+        {readOnly ? (
+          <p className="text-[0.9375rem]">
+            {plannedDay ? (
+              <span className="num inline-flex min-h-11 items-center rounded-[10px] border border-ink bg-ink px-3 font-medium text-page">
+                {dayLabelLong(plannedDay, locale)}
+              </span>
+            ) : (
+              <span className="text-ink-2">{tp.notOnPlan}</span>
+            )}
+          </p>
+        ) : (
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={tp.planDayFor(place.name)}
+          >
+            {days.map((d) => {
+              const on = plannedDay === d;
+              const allowed = canBeOnDay(place, d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={!allowed}
+                  aria-label={
+                    on ? tp.removeFrom(dayLabel(d, locale)) : tp.addTo(dayLabel(d, locale))
+                  }
+                  onClick={() => onAssign(place.id, d)}
+                  className={`num min-h-11 min-w-[3.5rem] rounded-[10px] border px-2 text-[0.9375rem] transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 ${
+                    on
+                      ? "border-ink bg-ink font-medium text-page"
+                      : "border-line bg-surface text-ink-2 hover:border-[var(--border-strong)] hover:text-ink"
+                  }`}
+                >
+                  {dayLabel(d, locale)}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-1.5">
           {travelers.map((t) => {
             const v = votes?.[t] ?? 0;
             return (
-              <button
+              <VoteChip
                 key={t}
-                type="button"
-                onClick={() => onVote(place.id, t)}
-                aria-label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[0.9375rem] ${VOTE_STYLE[v]}`}
-              >
-                {t} <b className="font-medium">{tp.vote[v]}</b>
-                {VOTE_MARK[v] && (
-                  <span aria-hidden="true" className="text-xs">
-                    {VOTE_MARK[v]}
-                  </span>
-                )}
-              </button>
+                person={t}
+                value={v}
+                label={tp.voteFor(t, place.name, v ? tp.vote[v] : tp.none)}
+                onVote={readOnly ? undefined : () => onVote(place.id, t)}
+                className="px-3.5 text-[0.9375rem]"
+              />
             );
           })}
           {allYes && <span className="text-sm font-medium text-good">{tp.bothYes}</span>}
@@ -387,9 +445,11 @@ function PlaceCardInner({
               {tp.edit}
             </button>
           )}
-          <span className="ml-auto">
-            <PriceInput key={`${place.id}:${price}`} place={place} onPrice={onPrice} />
-          </span>
+          {!readOnly && (
+            <span className="ml-auto">
+              <PriceInput key={`${place.id}:${price}`} place={place} onPrice={onPrice} />
+            </span>
+          )}
         </div>
       </div>
     </article>

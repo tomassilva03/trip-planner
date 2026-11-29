@@ -116,7 +116,7 @@ photos and map then open without signal (read only).
 
 - One username and password, shared by both of you. Every page and API route checks the
   session on the server (`src/proxy.ts`); without one you land on `/login`. Sign-up is off.
-- Row Level Security is on for every table with one rule: signed-in users can read and write,
+- Row Level Security is on for every table: signed-in users can read, editors can write, and
   anonymous requests see nothing (anon table privileges are revoked too). Photos are in a
   private bucket and load through signed URLs that expire after 7 days.
 - The browser only ever has the anon key. The service-role key is used by `scripts/` on your
@@ -130,6 +130,26 @@ photos and map then open without signal (read only).
 - **Adding separate accounts later:** create a `trip_members(trip_id, user_id)` table and replace
   each `using (true)` policy in `supabase/migrations/…_init.sql` with
   `exists (select 1 from trip_members m where m.trip_id = <table>.trip_id and m.user_id = auth.uid())`.
+
+## A view-only login to share
+
+To show the trip to someone without letting them change it, make a second login that can only
+look. It sees everything (places, days, map, budget, flights, checklists) but has no edit
+buttons, and the database refuses its writes too, so it cannot change anything even by calling
+the API directly.
+
+```bash
+ENV_FILE=.env.cloud npm run create-user -- --viewer <username> <password>
+```
+
+Pick a username that is not your own (for example `guests`) and a password of 12+ characters,
+and send both to the people you share with. To take access away, run the same command with a new
+password. Running `create-user` without `--viewer` turns a login back into an editor. A role
+change applies the next time that device refreshes its session (within an hour).
+
+The role is stored in the login's `app_metadata` (`"role": "viewer"`), which only the
+service-role key can change; `public.can_edit()` in `supabase/migrations/…_viewers.sql` reads
+it in every write rule.
 
 ## How things work
 
@@ -173,6 +193,7 @@ database from the migrations (then run `create-user` and `seed` again).
 | `npm run seed`                                          | Load or top up `seed-ny-2027.json` (`-- --reset` to restore it)                |
 | `npm run photos`                                        | Fetch place photos (`-- --dry-run`, `-- --force`, `-- --only <name>`)          |
 | `npm run create-user -- <username> <password>`          | Create the login or change its password                                        |
+| `npm run create-user -- --viewer <username> <password>` | Create a view-only login (or make a login view-only)                           |
 | `npm run db:types`                                      | Regenerate `src/lib/supabase/types.ts` from the local database                 |
 
 For `test:db` and `test:e2e`, set `E2E_USERNAME` / `E2E_PASSWORD` in `.env.local` and create that

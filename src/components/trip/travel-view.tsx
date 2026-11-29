@@ -28,10 +28,12 @@ export function TravelView({ state }: { state: TripState }) {
           <h2 id="flights-title" className="font-display text-[2rem] leading-tight">
             {tt.flights}
           </h2>
-          <button type="button" className="btn" onClick={() => setEditing("new")}>
-            <Icon name="plus" />
-            {tt.addFlight}
-          </button>
+          {data.canEdit && (
+            <button type="button" className="btn" onClick={() => setEditing("new")}>
+              <Icon name="plus" />
+              {tt.addFlight}
+            </button>
+          )}
         </div>
         {data.flights.length ? (
           <div className="grid gap-4 xl:grid-cols-2">
@@ -40,14 +42,16 @@ export function TravelView({ state }: { state: TripState }) {
                 key={f.id}
                 f={f}
                 action={
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => setEditing(f.id)}
-                    aria-label={tt.editFlight(f.from_code, f.to_code)}
-                  >
-                    {tt.edit}
-                  </button>
+                  data.canEdit && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setEditing(f.id)}
+                      aria-label={tt.editFlight(f.from_code, f.to_code)}
+                    >
+                      {tt.edit}
+                    </button>
+                  )
                 }
               />
             ))}
@@ -70,9 +74,11 @@ export function TravelView({ state }: { state: TripState }) {
           <h2 id="hotel-title" className="font-display text-[2rem] leading-tight">
             {tt.hotel}
           </h2>
-          <Link href={`/trips/${t.id}/settings`} className="link text-sm">
-            {tt.editHotel}
-          </Link>
+          {data.canEdit && (
+            <Link href={`/trips/${t.id}/settings`} className="link text-sm">
+              {tt.editHotel}
+            </Link>
+          )}
         </div>
         <HotelCard state={state} />
       </section>
@@ -91,7 +97,7 @@ export function TravelView({ state }: { state: TripState }) {
         </div>
       </section>
 
-      {editing && (
+      {editing && data.canEdit && (
         <FlightForm
           key={editing}
           state={state}
@@ -152,6 +158,7 @@ export function HotelCard({ state, compact = false }: { state: TripState; compac
 
 function Checklist({ state, stage, label }: { state: TripState; stage: Stage; label: string }) {
   const { data, actions } = state;
+  const edit = data.canEdit;
   const { t: msg } = useI18n();
   const tt = msg.trip;
   const items = data.checklist
@@ -192,44 +199,51 @@ function Checklist({ state, stage, label }: { state: TripState; stage: Stage; la
       <ul className="mt-3 flex flex-col">
         {items.map((i) => (
           <li key={i.id} className="flex items-start gap-1 border-b border-grid last:border-0">
-            <label className="flex min-h-11 flex-1 cursor-pointer items-start gap-3 py-2.5">
+            <label
+              className={`flex min-h-11 flex-1 items-start gap-3 py-2.5 ${edit ? "cursor-pointer" : ""}`}
+            >
               <input
                 type="checkbox"
                 checked={i.done}
                 onChange={() => actions.toggleCheck(i.id)}
+                disabled={!edit}
                 className="mt-0.5 h-5 w-5 shrink-0"
               />
               <span className={i.done ? "text-muted line-through" : ""}>{i.text}</span>
             </label>
-            <button
-              type="button"
-              onClick={() => actions.removeCheck(i.id)}
-              aria-label={tt.removeItem(i.text)}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-grid hover:text-ink"
-            >
-              <Icon name="close" size={16} />
-            </button>
+            {edit && (
+              <button
+                type="button"
+                onClick={() => actions.removeCheck(i.id)}
+                aria-label={tt.removeItem(i.text)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-grid hover:text-ink"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
           </li>
         ))}
         {!items.length && <li className="py-2 text-ink-2">{tt.nothingHere}</li>}
       </ul>
 
-      <form onSubmit={add} className="mt-3 flex gap-2">
-        <label htmlFor={`${id}-new`} className="sr-only">
-          {tt.addTo(label)}
-        </label>
-        <input
-          id={`${id}-new`}
-          className="field min-w-0 flex-1"
-          value={text}
-          maxLength={300}
-          placeholder={tt.addAnItem}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="submit" className="btn" disabled={busy || !text.trim()}>
-          {tt.add}
-        </button>
-      </form>
+      {edit && (
+        <form onSubmit={add} className="mt-3 flex gap-2">
+          <label htmlFor={`${id}-new`} className="sr-only">
+            {tt.addTo(label)}
+          </label>
+          <input
+            id={`${id}-new`}
+            className="field min-w-0 flex-1"
+            value={text}
+            maxLength={300}
+            placeholder={tt.addAnItem}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button type="submit" className="btn" disabled={busy || !text.trim()}>
+            {tt.add}
+          </button>
+        </form>
+      )}
     </section>
   );
 }

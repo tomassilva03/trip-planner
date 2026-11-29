@@ -2,7 +2,7 @@
 /** Create, edit and delete trips and their budget items. All input is validated here. */
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { editorSession } from "@/lib/supabase/server";
 
 const uuid = z.string().uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
@@ -53,12 +53,8 @@ export type TripResult = { ok: true; id: string } | { ok: false; error: string }
 
 const fail = (error: string) => ({ ok: false as const, error });
 
-async function session() {
-  const db = await createClient();
-  const { data } = await db.auth.getClaims();
-  if (!data?.claims?.sub) throw new Error("Not signed in");
-  return db;
-}
+/** Every write needs an editor's session (view-only logins are refused). */
+const session = editorSession;
 
 /** Creates a trip with its days (from the dates) and a budget, then opens it. */
 export async function createTrip(

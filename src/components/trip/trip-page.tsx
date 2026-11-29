@@ -13,10 +13,19 @@ export function TripPage({ initial }: { initial: TripData }) {
     <TripApp
       initial={initial}
       headerExtra={
-        <Link href={`/trips/${initial.trip.id}/settings`} className="btn btn-glass btn-sm">
-          <Icon name="settings" size={18} />
-          {t.trip.settings}
-        </Link>
+        initial.canEdit ? (
+          <Link href={`/trips/${initial.trip.id}/settings`} className="btn btn-glass btn-sm">
+            <Icon name="settings" size={18} />
+            {t.trip.settings}
+          </Link>
+        ) : (
+          <span
+            className="rounded-full bg-white/95 px-3 py-1 text-sm font-medium text-[#1d2125]"
+            data-testid="view-only"
+          >
+            {t.trip.viewOnly}
+          </span>
+        )
       }
       panels={{
         days: (s) => <DaysPanel state={s} />,

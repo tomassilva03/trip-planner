@@ -1,4 +1,5 @@
 import "server-only";
+import { isViewer } from "./auth";
 import { computeBudget } from "./budget";
 import { createClient } from "./supabase/server";
 import { sortFlights, type ChecklistItem, type FlightRow } from "./travel";
@@ -26,6 +27,8 @@ export type TripData = {
   budgetItems: BudgetItemRow[];
   flights: FlightRow[];
   checklist: ChecklistItem[];
+  /** False for a view-only login: the page shows the trip without its edit controls. */
+  canEdit: boolean;
 };
 
 export type TripSummary = {
@@ -51,6 +54,7 @@ const num = <T extends Record<string, unknown>>(row: T, keys: (keyof T)[]): T =>
 export async function loadTrip(id: string): Promise<TripData | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const db = await createClient();
+  const { data: auth } = await db.auth.getClaims();
   const { data: trip } = await db.from("trips").select("*").eq("id", id).maybeSingle();
   if (!trip) return null;
 
@@ -88,6 +92,7 @@ export async function loadTrip(id: string): Promise<TripData | null> {
     budgetItems: (budget.data ?? []).map((b) => num(b, ["unit", "qty"])),
     flights: sortFlights(flights.data ?? []),
     checklist: checklist.data ?? [],
+    canEdit: !isViewer(auth?.claims),
   };
 }
 

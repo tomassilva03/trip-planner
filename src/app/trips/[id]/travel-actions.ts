@@ -4,7 +4,7 @@
  * Every input is validated here; the database adds its own checks and RLS.
  */
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { editorSession } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
 type IdResult = { ok: true; id: string } | { ok: false; error: string };
@@ -29,12 +29,8 @@ const fail = (error: string) => ({ ok: false as const, error });
 const done = (res: { error: { message: string } | null }): Result =>
   res.error ? fail(res.error.message) : { ok: true };
 
-async function session() {
-  const db = await createClient();
-  const { data } = await db.auth.getClaims();
-  if (!data?.claims?.sub) throw new Error("Not signed in");
-  return db;
-}
+/** Every write needs an editor's session (view-only logins are refused). */
+const session = editorSession;
 
 const FlightInput = z.object({
   tripId: uuid,

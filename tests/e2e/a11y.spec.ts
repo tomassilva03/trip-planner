@@ -23,6 +23,8 @@ for (const scheme of ["light", "dark"] as const)
     });
 
     test("trip list, places, days, budget and settings", async ({ page }) => {
+      // Eight full-page scans: more than the default 30 s on the phone-size run.
+      test.slow();
       await loginOk(page);
       expect(await scan(page)).toEqual([]);
       await page.getByRole("link", { name: /New York, Feb 2027/ }).click();

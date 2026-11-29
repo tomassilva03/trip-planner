@@ -93,6 +93,7 @@ export function TransferCard({
                     type="checkbox"
                     checked={i.done}
                     onChange={() => actions.toggleCheck(i.id)}
+                    disabled={!state.data.canEdit}
                     className="mt-0.5 h-5 w-5 shrink-0"
                   />
                   <span className={`text-[0.9375rem] ${i.done ? "text-muted line-through" : ""}`}>

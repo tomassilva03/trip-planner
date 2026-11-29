@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isPublicPath } from "@/lib/auth";
+import { editorOnlyRedirect, isPublicPath, isViewer } from "@/lib/auth";
 import {
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
@@ -48,6 +48,14 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
+    return copyCookies(response, NextResponse.redirect(url));
+  }
+
+  const viewerTo = signedIn && isViewer(data?.claims) ? editorOnlyRedirect(pathname) : null;
+  if (viewerTo) {
+    const url = request.nextUrl.clone();
+    url.pathname = viewerTo;
+    url.search = "";
     return copyCookies(response, NextResponse.redirect(url));
   }
 

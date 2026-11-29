@@ -215,3 +215,83 @@ describe("signed in", () => {
     expect((await bucket.remove([path])).error).toBeNull();
   });
 });
+
+/**
+ * A view-only login (app_metadata.role = "viewer") reads everything and writes nothing.
+ * Needs E2E_VIEWER_USERNAME / E2E_VIEWER_PASSWORD: `npm run create-user -- --e2e-viewer`.
+ */
+describe("view-only login", () => {
+  let viewer: SupabaseClient<Database>;
+  let tripId: string;
+  let placeId: string;
+
+  beforeAll(async () => {
+    viewer = client();
+    const { error } = await viewer.auth.signInWithPassword({
+      email: usernameToEmail(process.env.E2E_VIEWER_USERNAME ?? "")!,
+      password: process.env.E2E_VIEWER_PASSWORD ?? "",
+    });
+    expect(error).toBeNull();
+    const { data } = await viewer
+      .from("trips")
+      .select("id")
+      .eq("name", "New York, Feb 2027")
+      .single();
+    tripId = data!.id;
+    const { data: place } = await viewer
+      .from("places")
+      .select("id")
+      .eq("trip_id", tripId)
+      .limit(1)
+      .single();
+    placeId = place!.id;
+  });
+
+  it.each(TABLES)("reads %s", async (table) => {
+    const { error } = await viewer.from(table).select("*").limit(1);
+    expect(error).toBeNull();
+  });
+
+  it("cannot insert", async () => {
+    const trip = await viewer
+      .from("trips")
+      .insert({ name: "Viewer test", start_date: "2030-01-01", end_date: "2030-01-02" });
+    expect(trip.error?.code).toBe("42501");
+    const vote = await viewer
+      .from("votes")
+      .insert({ place_id: placeId, person: "Tomás", value: 1 });
+    expect(vote.error?.code).toBe("42501");
+  });
+
+  it("cannot update or delete (no rows change)", async () => {
+    const upd = await viewer
+      .from("trips")
+      .update({ name: "Changed by a viewer" })
+      .eq("id", tripId)
+      .select("id");
+    expect(upd.data ?? []).toEqual([]);
+    const del = await viewer.from("places").delete().eq("id", placeId).select("id");
+    expect(del.data ?? []).toEqual([]);
+    const { data } = await viewer.from("trips").select("name").eq("id", tripId).single();
+    expect(data!.name).toBe("New York, Feb 2027");
+  });
+
+  it("can still cache walking routes", async () => {
+    const key = `test:viewer:${Date.now()}`;
+    const res = await viewer
+      .from("route_cache")
+      .insert({ key, geojson: { type: "LineString", coordinates: [] } });
+    expect(res.error).toBeNull();
+  });
+
+  it("cannot upload photos", async () => {
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const res = await viewer.storage
+      .from("place-photos")
+      .upload(`test/viewer-${Date.now()}.png`, png, { contentType: "image/png" });
+    expect(res.error).not.toBeNull();
+  });
+});

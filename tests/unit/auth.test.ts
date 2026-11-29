@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPublicPath, safeNext, usernameToEmail } from "@/lib/auth";
+import { editorOnlyRedirect, isPublicPath, isViewer, safeNext, usernameToEmail } from "@/lib/auth";
 import { SESSION_MAX_AGE_S, capCookie, sessionTooOld } from "@/lib/supabase/config";
 
 describe("usernameToEmail", () => {
@@ -50,5 +50,26 @@ describe("session lifetime", () => {
     expect(sessionTooOld(at(29), now)).toBe(false);
     expect(sessionTooOld(at(31), now)).toBe(true);
     expect(sessionTooOld({}, now)).toBe(false);
+  });
+});
+
+describe("view-only logins", () => {
+  it("reads the viewer role from app_metadata only", () => {
+    expect(isViewer({ app_metadata: { role: "viewer" } })).toBe(true);
+    expect(isViewer({ app_metadata: { role: "editor" } })).toBe(false);
+    expect(isViewer({ app_metadata: {} })).toBe(false);
+    expect(isViewer({})).toBe(false);
+    expect(isViewer(null)).toBe(false);
+    // user_metadata can be changed by the user, so it must not count.
+    expect(isViewer({ user_metadata: { role: "viewer" } } as { app_metadata?: unknown })).toBe(
+      false,
+    );
+  });
+  it("keeps viewers out of the pages that only change things", () => {
+    expect(editorOnlyRedirect("/trips/new")).toBe("/");
+    expect(editorOnlyRedirect("/trips/abc/settings")).toBe("/trips/abc");
+    expect(editorOnlyRedirect("/trips/abc/settings/")).toBe("/trips/abc");
+    expect(editorOnlyRedirect("/trips/abc")).toBeNull();
+    expect(editorOnlyRedirect("/")).toBeNull();
   });
 });

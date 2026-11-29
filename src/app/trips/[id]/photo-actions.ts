@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
 import { PHOTO_BUCKET } from "@/lib/data";
-import { createClient } from "@/lib/supabase/server";
+import { editorSession } from "@/lib/supabase/server";
 
 export type PhotoResult =
   { ok: true; photo_path: string | null; photo_url: string | null } | { ok: false; error: string };
@@ -28,12 +28,8 @@ function sniff(b: Uint8Array): { mime: string; ext: string } | null {
   return null;
 }
 
-async function session() {
-  const db = await createClient();
-  const { data } = await db.auth.getClaims();
-  if (!data?.claims?.sub) throw new Error("Not signed in");
-  return db;
-}
+/** Every write needs an editor's session (view-only logins are refused). */
+const session = editorSession;
 
 /** Uploads the couple's own photo for a place (replaces any previous one). */
 export async function uploadPlacePhoto(form: FormData): Promise<PhotoResult> {

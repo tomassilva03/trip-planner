@@ -10,6 +10,7 @@ export function NumberField({
   step = "any",
   onCommit,
   className = "w-full",
+  readOnly = false,
 }: {
   label: string;
   value: number;
@@ -18,6 +19,8 @@ export function NumberField({
   step?: string;
   onCommit: (v: number) => void;
   className?: string;
+  /** Shows the value without letting it change (view-only login). */
+  readOnly?: boolean;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
@@ -38,6 +41,7 @@ export function NumberField({
         max={max}
         step={step}
         value={draft ?? String(value)}
+        readOnly={readOnly}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {

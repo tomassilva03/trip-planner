@@ -4,7 +4,7 @@
  * checks (constraints, the plan-item trigger) and RLS.
  */
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { editorSession } from "@/lib/supabase/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -16,12 +16,8 @@ const fail = (error: string) => ({ ok: false as const, error });
 const done = (res: { error: { message: string } | null }): ActionResult =>
   res.error ? fail(res.error.message) : { ok: true };
 
-async function session() {
-  const db = await createClient();
-  const { data } = await db.auth.getClaims();
-  if (!data?.claims?.sub) throw new Error("Not signed in");
-  return db;
-}
+/** Every write needs an editor's session (view-only logins are refused). */
+const session = editorSession;
 
 const DaysInput = z.object({
   tripId: uuid,

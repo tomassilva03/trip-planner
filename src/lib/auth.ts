@@ -15,6 +15,22 @@ export function usernameToEmail(username: string, domain = authEmailDomain()): s
   return `${u}@${domain}`;
 }
 
+/**
+ * True for a view-only login: its app_metadata says "role": "viewer". Only the
+ * service-role key can set app_metadata, and the database enforces the same rule.
+ */
+export function isViewer(claims: { app_metadata?: unknown } | null | undefined): boolean {
+  const meta = claims?.app_metadata;
+  return !!meta && typeof meta === "object" && (meta as { role?: unknown }).role === "viewer";
+}
+
+/** Pages that only editors can open (viewers are sent back to the trip or the list). */
+export function editorOnlyRedirect(pathname: string): string | null {
+  if (pathname === "/trips/new") return "/";
+  const m = pathname.match(/^\/trips\/([^/]+)\/settings\/?$/);
+  return m ? `/trips/${m[1]}` : null;
+}
+
 /** Paths that can be opened without a session (no trip data on any of them). */
 export function isPublicPath(pathname: string): boolean {
   return (

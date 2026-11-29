@@ -201,6 +201,7 @@ export function PlacesView({
               onVote={actions.vote}
               onPrice={actions.setPrice}
               onEdit={onEdit}
+              readOnly={!data.canEdit}
               list={layout === "list"}
             />
           ))}

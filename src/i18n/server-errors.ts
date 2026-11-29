@@ -40,6 +40,7 @@ const PT: Record<string, string> = {
   "Photos must be under 5 MB": "As fotos têm de ter menos de 5 MB",
   "Use a JPEG, PNG or WebP photo": "Usa uma foto JPEG, PNG ou WebP",
   "Check the form": "Confirma o formulário",
+  "This account can only view trips": "Esta conta só pode ver as viagens",
 };
 
 export function serverError(message: string, locale: Locale): string {

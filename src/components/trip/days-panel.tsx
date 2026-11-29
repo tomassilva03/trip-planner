@@ -136,6 +136,7 @@ function SortableStop({
   days,
   day,
   onMoveDay,
+  readOnly,
 }: {
   place: Place;
   index: number;
@@ -149,14 +150,24 @@ function SortableStop({
   days: string[];
   day: string;
   onMoveDay: (day: string) => void;
+  /** View-only login: the stop without its drag, move and remove controls. */
+  readOnly: boolean;
 }) {
   const { locale, t: msg } = useI18n();
   const td = msg.days;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: place.id,
+    disabled: readOnly,
   });
   const btn =
     "flex h-11 w-11 items-center justify-center rounded-[10px] text-ink-2 hover:bg-grid hover:text-ink disabled:opacity-25 disabled:hover:bg-transparent";
+  const dot = badge ? (
+    <span className="font-display flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-surface bg-accent text-sm text-on-accent shadow-sm">
+      {badge}
+    </span>
+  ) : (
+    <span className="h-4 w-4 rounded-full border-2 border-axis bg-surface" />
+  );
   return (
     <li
       ref={setNodeRef}
@@ -169,72 +180,76 @@ function SortableStop({
       <span className="relative flex items-center justify-center self-stretch">
         {!isDragging && <Segment kind={lineIn} half="top" />}
         {!isDragging && <Segment kind={lineOut} half="bottom" />}
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          aria-label={td.drag(place.name)}
-          className="relative flex h-11 w-10 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
-        >
-          {badge ? (
-            <span className="font-display flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-surface bg-accent text-sm text-on-accent shadow-sm">
-              {badge}
-            </span>
-          ) : (
-            <span className="h-4 w-4 rounded-full border-2 border-axis bg-surface" />
-          )}
-        </button>
+        {readOnly ? (
+          <span className="relative flex h-11 w-10 items-center justify-center">{dot}</span>
+        ) : (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={td.drag(place.name)}
+            className="relative flex h-11 w-10 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+          >
+            {dot}
+          </button>
+        )}
       </span>
       <div className="min-w-0 py-2.5">
         <div className="text-sm leading-snug font-medium">{place.name}</div>
         <div className="mt-0.5 text-xs leading-snug text-ink-2">{sub}</div>
-        <label className="sr-only" htmlFor={`move-${place.id}`}>
-          {td.moveTo(place.name)}
-        </label>
-        <select
-          id={`move-${place.id}`}
-          value=""
-          onChange={(e) => e.target.value && onMoveDay(e.target.value)}
-          className="mt-1.5 h-11 max-w-full rounded-[10px] border border-line bg-surface pr-7 pl-2.5 text-sm text-ink-2 hover:border-[var(--border-strong)]"
-        >
-          <option value="">{td.moveToDay}</option>
-          {days
-            .filter((d) => d !== day)
-            .map((d) => (
-              <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
-                {dayLabelLong(d, locale)}
-              </option>
-            ))}
-        </select>
+        {!readOnly && (
+          <>
+            <label className="sr-only" htmlFor={`move-${place.id}`}>
+              {td.moveTo(place.name)}
+            </label>
+            <select
+              id={`move-${place.id}`}
+              value=""
+              onChange={(e) => e.target.value && onMoveDay(e.target.value)}
+              className="mt-1.5 h-11 max-w-full rounded-[10px] border border-line bg-surface pr-7 pl-2.5 text-sm text-ink-2 hover:border-[var(--border-strong)]"
+            >
+              <option value="">{td.moveToDay}</option>
+              {days
+                .filter((d) => d !== day)
+                .map((d) => (
+                  <option key={d} value={d} disabled={!canBeOnDay(place, d)}>
+                    {dayLabelLong(d, locale)}
+                  </option>
+                ))}
+            </select>
+          </>
+        )}
       </div>
-      <div className="flex">
-        <button
-          type="button"
-          className={btn}
-          disabled={index === 0}
-          onClick={() => onMove(index, index - 1)}
-          aria-label={td.earlier(place.name)}
-        >
-          <Icon d={ICONS.up} />
-        </button>
-        <button
-          type="button"
-          className={btn}
-          disabled={index === count - 1}
-          onClick={() => onMove(index, index + 1)}
-          aria-label={td.later(place.name)}
-        >
-          <Icon d={ICONS.down} />
-        </button>
-        <button
-          type="button"
-          className={btn}
-          onClick={() => onRemove(index)}
-          aria-label={td.removeFromDay(place.name)}
-        >
-          <Icon d={ICONS.remove} />
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="flex">
+          <button
+            type="button"
+            className={btn}
+            disabled={index === 0}
+            onClick={() => onMove(index, index - 1)}
+            aria-label={td.earlier(place.name)}
+          >
+            <Icon d={ICONS.up} />
+          </button>
+          <button
+            type="button"
+            className={btn}
+            disabled={index === count - 1}
+            onClick={() => onMove(index, index + 1)}
+            aria-label={td.later(place.name)}
+          >
+            <Icon d={ICONS.down} />
+          </button>
+          <button
+            type="button"
+            className={btn}
+            onClick={() => onRemove(index)}
+            aria-label={td.removeFromDay(place.name)}
+          >
+            <Icon d={ICONS.remove} />
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -483,6 +498,7 @@ export function DaysPanel({ state }: { state: TripState }) {
                     days={days}
                     day={day}
                     onMoveDay={(d) => actions.moveToDay(p.id, d)}
+                    readOnly={!data.canEdit}
                   />
                 ))}
               </SortableContext>
@@ -490,7 +506,7 @@ export function DaysPanel({ state }: { state: TripState }) {
           </DndContext>
         )}
 
-        <AddToDay state={state} day={day} />
+        {data.canEdit && <AddToDay state={state} day={day} />}
         {transfers.leave.map((f) => (
           <div key={f.id} className="mt-4">
             <TransferCard state={state} flight={f} kind="leave" />

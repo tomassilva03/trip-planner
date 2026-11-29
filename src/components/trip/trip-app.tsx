@@ -219,8 +219,8 @@ export function TripApp({
         {view === "places" && (
           <PlacesView
             state={state}
-            onEdit={state.openEditor}
-            onAdd={() => state.openEditor(null)}
+            onEdit={data.canEdit ? state.openEditor : undefined}
+            onAdd={data.canEdit ? () => state.openEditor(null) : undefined}
           />
         )}
         {view === "days" && <section aria-label={tt.plan}>{panels.days(state)}</section>}
@@ -228,7 +228,7 @@ export function TripApp({
         {view === "travel" && <TravelView state={state} />}
       </main>
 
-      {state.editing && (
+      {state.editing && data.canEdit && (
         <PlaceForm
           key={state.editing}
           state={state}

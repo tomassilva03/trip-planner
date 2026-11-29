@@ -74,6 +74,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
             value={t.usd_to_eur}
             min={0.01}
             max={10}
+            readOnly={!data.canEdit}
             onCommit={(v) => setNumber("usd_to_eur", v)}
           />
           <NumberField
@@ -81,6 +82,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
             value={t.gbp_to_eur}
             min={0.01}
             max={10}
+            readOnly={!data.canEdit}
             onCommit={(v) => setNumber("gbp_to_eur", v)}
           />
           <NumberField
@@ -90,6 +92,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
             max={10000}
             step="5"
             className="w-full"
+            readOnly={!data.canEdit}
             onCommit={(v) => setNumber("food_usd_per_person_day", v)}
           />
           <NumberField
@@ -99,19 +102,22 @@ export function BudgetPanel({ state }: { state: TripState }) {
             max={100}
             step="1"
             className="w-full"
+            readOnly={!data.canEdit}
             onCommit={(v) => setNumber("buffer_pct", v)}
           />
         </div>
-        <RatesButton
-          onRates={(r) => {
-            // The request takes a moment: start from the latest state, not this render's.
-            const cur = state.get();
-            const rates = { usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur };
-            run({ ...cur, trip: { ...cur.trip, ...rates } }, () =>
-              updateTripNumbers({ tripId: cur.trip.id, ...rates }),
-            );
-          }}
-        />
+        {data.canEdit && (
+          <RatesButton
+            onRates={(r) => {
+              // The request takes a moment: start from the latest state, not this render's.
+              const cur = state.get();
+              const rates = { usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur };
+              run({ ...cur, trip: { ...cur.trip, ...rates } }, () =>
+                updateTripNumbers({ tripId: cur.trip.id, ...rates }),
+              );
+            }}
+          />
+        )}
         {b.unpriced.length > 0 && (
           <p role="note" className="note-warn" data-testid="unpriced">
             <b>{td.noPriceFor}</b> {b.unpriced.map((u) => u.name).join(", ")}

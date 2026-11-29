@@ -4,11 +4,12 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { getI18n } from "@/i18n/server";
 import { listTrips } from "@/lib/data";
+import { canEdit } from "@/lib/supabase/server";
 import { eur } from "@/lib/format";
 import { dateRangeText } from "@/lib/trip";
 
 export default async function Home() {
-  const [trips, { locale, t }] = await Promise.all([listTrips(), getI18n()]);
+  const [trips, { locale, t }, editor] = await Promise.all([listTrips(), getI18n(), canEdit()]);
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-8 pb-12 sm:pt-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -19,9 +20,11 @@ export default async function Home() {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/trips/new" className="btn btn-primary btn-sm">
-            {t.app.newTrip}
-          </Link>
+          {editor && (
+            <Link href="/trips/new" className="btn btn-primary btn-sm">
+              {t.app.newTrip}
+            </Link>
+          )}
           <LanguageSwitch />
           <SignOutButton />
         </div>
