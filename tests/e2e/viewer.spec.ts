@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { card, login, showPlaces } from "./helpers";
 
 const VIEWER = process.env.E2E_VIEWER_USERNAME ?? "";

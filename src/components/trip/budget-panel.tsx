@@ -1,7 +1,7 @@
 "use client";
 import { updateTripNumbers } from "@/app/trips/[id]/actions";
 import type { BudgetLine } from "@/lib/budget";
-import { RatesButton } from "@/components/rates-button";
+import { RatesStatus } from "@/components/todays-rates";
 import { eur, eurCents, money } from "@/lib/format";
 import { dayLabel } from "@/lib/trip";
 import { DownloadSheet } from "./download-sheet";
@@ -106,18 +106,7 @@ export function BudgetPanel({ state }: { state: TripState }) {
             onCommit={(v) => setNumber("buffer_pct", v)}
           />
         </div>
-        {data.canEdit && (
-          <RatesButton
-            onRates={(r) => {
-              // The request takes a moment: start from the latest state, not this render's.
-              const cur = state.get();
-              const rates = { usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur };
-              run({ ...cur, trip: { ...cur.trip, ...rates } }, () =>
-                updateTripNumbers({ tripId: cur.trip.id, ...rates }),
-              );
-            }}
-          />
-        )}
+        <RatesStatus state={state.todaysRates} />
         {b.unpriced.length > 0 && (
           <p role="note" className="note-warn" data-testid="unpriced">
             <b>{td.noPriceFor}</b> {b.unpriced.map((u) => u.name).join(", ")}

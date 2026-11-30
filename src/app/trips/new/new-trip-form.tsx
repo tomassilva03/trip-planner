@@ -12,6 +12,7 @@ export function NewTripForm({ trips }: { trips: { id: string; name: string }[] }
     <TripForm
       initial={DEFAULT_TRIP}
       submitLabel={ts.createTrip}
+      autoRates
       onSubmit={(fields) => createTrip(fields, copyFrom || null)}
       extra={
         trips.length > 0 && (

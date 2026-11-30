@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { openNewYork, showPlaces, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -47,11 +47,13 @@ test.describe("budget", () => {
     await saved(page);
     await page.reload();
     await showBudget(page);
-    await expect(page.getByText("€4,870.23")).toBeVisible();
-    await expect(page.getByLabel("GBP to EUR", { exact: true })).toHaveValue("1.3");
+    // Meals stay at $80; opening the trip puts today's ECB rate back over the typed GBP rate.
+    await expect(page.getByLabel("GBP to EUR", { exact: true })).toHaveValue("1.19");
+    await expect(page.getByText("€4,864.18")).toBeVisible();
+    await expect(page.getByLabel("Meals $ per person per day", { exact: true })).toHaveValue("80");
+    await saved(page);
 
     await setField(page, "Meals $ per person per day", "70");
-    await setField(page, "GBP to EUR", "1.19");
     await expect(page.getByText("€4,705.78")).toBeVisible();
     // Out-of-range values are ignored.
     await setField(page, "USD to EUR", "0");
@@ -87,14 +89,14 @@ test.describe("budget", () => {
     await saved(page);
   });
 
-  test("today's ECB rates fill the rate fields and are saved", async ({ page }) => {
+  test("opening the trip fills in today's ECB rates and saves them", async ({ page }) => {
     // The real ECB rate changes every day: answer with a fixed one.
     await page.route("**/api/rates", (r) =>
       r.fulfill({ json: { usd_to_eur: 0.8957, gbp_to_eur: 1.1988, date: "2026-11-06" } }),
     );
     await openNewYork(page);
     await showBudget(page);
-    await page.getByRole("button", { name: /Use today.s rate/ }).click();
+    await expect(page.getByRole("button", { name: /today/i })).toHaveCount(0);
     await expect(page.getByTestId("rates-status")).toHaveText(
       "ECB rates of 6 Nov 2026: $1 = €0.8957, £1 = €1.1988.",
     );
@@ -122,7 +124,6 @@ test.describe("budget", () => {
     );
     await openNewYork(page);
     await showBudget(page);
-    await page.getByRole("button", { name: /Use today.s rate/ }).click();
     await expect(page.getByTestId("rates-status")).toHaveText(
       "Today's rates are unavailable. Type the rates in instead.",
     );

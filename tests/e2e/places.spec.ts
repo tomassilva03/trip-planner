@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { card, openNewYork, showPlaces, saved } from "./helpers";
 
 // Tests share one database, so they run in order and undo their own changes.

@@ -104,12 +104,9 @@ export const settings = ns(
     deleteTrip: "Delete trip",
     deleteTripDots: "Delete trip…",
     // Rates
-    useTodaysRate: "Use today’s rate",
     gettingRates: "Getting rates…",
-    needsConnection: "Needs a connection",
     ecbRates: (date: string, usd: string, gbp: string) =>
       `ECB rates of ${date}: $1 = €${usd}, £1 = €${gbp}.`,
-    pressToKeep: (label: string) => `Press “${label}” to keep them.`,
     ratesUnavailable: "Today's rates are unavailable. Type the rates in instead.",
     ratesCheckConnection: "Today's rates are unavailable. Check the connection.",
     // Address search
@@ -215,12 +212,9 @@ export const settings = ns(
     keepTrip: "Manter a viagem",
     deleteTrip: "Apagar viagem",
     deleteTripDots: "Apagar viagem…",
-    useTodaysRate: "Usar a taxa de hoje",
     gettingRates: "A obter as taxas…",
-    needsConnection: "Precisa de ligação",
     ecbRates: (date: string, usd: string, gbp: string) =>
       `Taxas do BCE de ${date}: 1 $ = ${usd} €, 1 £ = ${gbp} €.`,
-    pressToKeep: (label: string) => `Carrega em “${label}” para as manter.`,
     ratesUnavailable: "As taxas de hoje não estão disponíveis. Escreve as taxas à mão.",
     ratesCheckConnection: "As taxas de hoje não estão disponíveis. Verifica a ligação.",
     searchLabel: "Procurar uma morada ou lugar",

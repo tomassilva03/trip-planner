@@ -1,6 +1,13 @@
 "use client";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { saveDays, setPriceOverride, setVote, type ActionResult } from "@/app/trips/[id]/actions";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  saveDays,
+  setPriceOverride,
+  setVote,
+  updateTripNumbers,
+  type ActionResult,
+} from "@/app/trips/[id]/actions";
+import { useTodaysRates } from "@/components/todays-rates";
 import { computeBudget } from "@/lib/budget";
 import {
   addChecklistItem,
@@ -83,6 +90,24 @@ export function useTripState(initial: TripData) {
     },
     [say, setData, tt, locale],
   );
+
+  // Today's ECB rates, fetched when an editor opens the trip and saved if they changed.
+  const todaysRates = useTodaysRates(initial.canEdit);
+  const ratesApplied = useRef(false);
+  useEffect(() => {
+    if (todaysRates.kind !== "ok" || ratesApplied.current) return;
+    ratesApplied.current = true;
+    const cur = dataRef.current;
+    const rates = {
+      usd_to_eur: todaysRates.rates.usd_to_eur,
+      gbp_to_eur: todaysRates.rates.gbp_to_eur,
+    };
+    if (cur.trip.usd_to_eur === rates.usd_to_eur && cur.trip.gbp_to_eur === rates.gbp_to_eur)
+      return;
+    void run({ ...cur, trip: { ...cur.trip, ...rates } }, () =>
+      updateTripNumbers({ tripId: cur.trip.id, ...rates }),
+    );
+  }, [todaysRates, run]);
 
   const updatePlan = useCallback(
     (plan: Plan, removed: string[] = []) => {
@@ -222,6 +247,7 @@ export function useTripState(initial: TripData) {
     notice,
     setNotice,
     saving: saving > 0,
+    todaysRates,
     run,
     say,
   };

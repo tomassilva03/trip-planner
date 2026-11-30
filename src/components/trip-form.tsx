@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { serverError } from "@/i18n/server-errors";
 import type { TripFields, TripResult } from "@/app/trips/trip-actions";
 import { LocationSearch } from "@/components/location-search";
-import { RatesButton } from "@/components/rates-button";
+import { RatesStatus, useTodaysRates } from "@/components/todays-rates";
 import { useI18n } from "@/i18n/client";
 import { tripDays } from "@/lib/trip";
 
@@ -103,11 +103,14 @@ export function TripForm({
   submitLabel,
   onSubmit,
   extra,
+  autoRates = false,
 }: {
   initial: TripFields;
   submitLabel: string;
   onSubmit: (fields: TripFields) => Promise<TripResult | void>;
   extra?: React.ReactNode;
+  /** New trips: fill in today's ECB rates as soon as the form opens. */
+  autoRates?: boolean;
 }) {
   const { locale, t } = useI18n();
   const ts = t.settings;
@@ -119,6 +122,15 @@ export function TripForm({
   const [busy, setBusy] = useState(false);
   // Bumped when today's rates are filled in, so the rate fields show the new values.
   const [ratesKey, setRatesKey] = useState(0);
+  const todaysRates = useTodaysRates(autoRates);
+  const ratesFilled = useRef(false);
+  useEffect(() => {
+    if (todaysRates.kind !== "ok" || ratesFilled.current) return;
+    ratesFilled.current = true;
+    const { usd_to_eur, gbp_to_eur } = todaysRates.rates;
+    setF((x) => ({ ...x, usd_to_eur, gbp_to_eur }));
+    setRatesKey((k) => k + 1);
+  }, [todaysRates]);
   const set = <K extends keyof TripFields>(k: K, v: TripFields[K]) => {
     setSaved(false);
     setF((x) => ({ ...x, [k]: v }));
@@ -371,14 +383,7 @@ export function TripForm({
             onChange={(v) => set("food_usd_per_person_day", v)}
           />
         </div>
-        <RatesButton
-          after={ts.pressToKeep(submitLabel)}
-          onRates={(r) => {
-            setSaved(false);
-            setF((x) => ({ ...x, usd_to_eur: r.usd_to_eur, gbp_to_eur: r.gbp_to_eur }));
-            setRatesKey((k) => k + 1);
-          }}
-        />
+        <RatesStatus state={todaysRates} />
         <p className="text-xs text-muted">{ts.ratesNote}</p>
       </Section>
 
