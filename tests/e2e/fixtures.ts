@@ -10,8 +10,8 @@ export const SEED_RATES = { usd_to_eur: 0.9, gbp_to_eur: 1.19, date: "2026-11-06
  * A test can add its own page.route for /api/rates: the newest route wins.
  */
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     await page.route("**/api/rates", (r) => r.fulfill({ json: SEED_RATES }));
-    await use(page);
+    await provide(page);
   },
 });
