@@ -38,6 +38,8 @@ export function isPublicPath(pathname: string): boolean {
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
     pathname === "/offline" ||
+    // The daily database keep-alive: only Vercel's scheduler can run it (handleSchedule).
+    pathname === "/api/keepalive" ||
     pathname.startsWith("/icons/")
   );
 }

@@ -33,6 +33,7 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/")).toBe(false);
     expect(isPublicPath("/trips/abc")).toBe(false);
     expect(isPublicPath("/api/health")).toBe(false);
+    expect(isPublicPath("/api/keepalive")).toBe(true);
   });
 });
 

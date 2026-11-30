@@ -426,7 +426,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      can_edit: { Args: never; Returns: boolean };
+      keepalive: { Args: never; Returns: string };
     };
     Enums: {
       [_ in never]: never;
