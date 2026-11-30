@@ -1,0 +1,85 @@
+# Every pull request into main, and every change to main, runs all the tests.
+# main only accepts changes through a pull request whose checks pass (repository ruleset).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The New York trip is private: it is kept out of the repository and comes from a secret.
+      - name: Seed file
+        env:
+          SEED: ${{ secrets.SEED_NY_2027 }}
+        run: printf '%s' "$SEED" | base64 -d > seed-ny-2027.json
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  e2e:
+    name: Database and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Seed file
+        env:
+          SEED: ${{ secrets.SEED_NY_2027 }}
+        run: printf '%s' "$SEED" | base64 -d > seed-ny-2027.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.78.1
+      - name: Start a local Supabase
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      # Local-only keys and throwaway test logins, made fresh for each run.
+      - name: Write .env.local
+        run: |
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "AUTH_EMAIL_DOMAIN=planner.local"
+            echo "E2E_USERNAME=e2e"
+            echo "E2E_PASSWORD=$(openssl rand -hex 16)"
+            echo "E2E_VIEWER_USERNAME=e2e-viewer"
+            echo "E2E_VIEWER_PASSWORD=$(openssl rand -hex 16)"
+          } > .env.local
+      - run: npm run create-user -- --e2e
+      - run: npm run create-user -- --e2e-viewer
+      - run: npm run seed
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:db
+      - run: npm run test:e2e
+      - name: Keep the traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
