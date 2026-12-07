@@ -52,6 +52,8 @@ export const trip = ns(
     onThePlan: "On the plan",
     bothSaidYes: "Both said yes",
     placesByCategory: "Places on the plan by category",
+    playlist: "Playlist",
+    playlistPlayer: "Spotify player for the trip playlist",
     // Stages and flights
     stage: {
       before: "Before the trip",
@@ -169,6 +171,8 @@ export const trip = ns(
     onThePlan: "No plano",
     bothSaidYes: "Os dois disseram sim",
     placesByCategory: "Lugares no plano por categoria",
+    playlist: "Playlist",
+    playlistPlayer: "Leitor do Spotify com a playlist da viagem",
     stage: {
       before: "Antes da viagem",
       outbound: "Ida",

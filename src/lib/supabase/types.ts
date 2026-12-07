@@ -319,6 +319,7 @@ export type Database = {
         Row: {
           buffer_pct: number;
           city: string | null;
+          playlist_url: string | null;
           cover_place_id: string | null;
           created_at: string;
           end_date: string;
@@ -342,6 +343,7 @@ export type Database = {
         Insert: {
           buffer_pct?: number;
           city?: string | null;
+          playlist_url?: string | null;
           cover_place_id?: string | null;
           created_at?: string;
           end_date: string;
@@ -365,6 +367,7 @@ export type Database = {
         Update: {
           buffer_pct?: number;
           city?: string | null;
+          playlist_url?: string | null;
           cover_place_id?: string | null;
           created_at?: string;
           end_date?: string;

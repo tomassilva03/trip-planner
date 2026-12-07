@@ -2,6 +2,7 @@
 /** Create, edit and delete trips and their budget items. All input is validated here. */
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { spotifyEmbedUrl } from "@/lib/spotify";
 import { editorSession } from "@/lib/supabase/server";
 
 const uuid = z.string().uuid();
@@ -18,6 +19,9 @@ const TripInput = z
   .object({
     name: z.string().trim().min(1, "Give the trip a name").max(120),
     city: text(120),
+    playlist_url: text(300)
+      .optional()
+      .refine((s) => !s || spotifyEmbedUrl(s), "Paste a Spotify playlist or album link"),
     start_date: isoDate,
     end_date: isoDate,
     travelers: z

@@ -232,6 +232,7 @@ export function SettingsForm({
         initial={{
           name: trip.name,
           city: trip.city ?? "",
+          playlist_url: trip.playlist_url ?? "",
           start_date: trip.start_date,
           end_date: trip.end_date,
           travelers: trip.travelers,
