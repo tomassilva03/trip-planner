@@ -179,10 +179,10 @@ export function DatePicker({
         triggerRef={triggerRef}
         isOpen={open}
         onOpenChange={setOpen}
-        placement="bottom start"
+        placement="bottom end"
         offset={6}
         UNSTABLE_portalContainer={container}
-        className="z-50 origin-top-left rounded-3xl border border-line bg-surface p-3 shadow-[var(--lift)] outline-none transition duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0"
+        className="z-50 origin-top-right rounded-3xl border border-line bg-surface p-3 shadow-[var(--lift)] outline-none transition duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0"
       >
         <Dialog aria-label={tp.calendar(label)} className="outline-none">
           <Calendar
@@ -211,7 +211,8 @@ export function DatePicker({
               <CalendarGridHeader>
                 {(day) => (
                   <CalendarHeaderCell className="h-8 text-center text-xs font-medium text-muted">
-                    {day.replace(/\.$/, "")}
+                    {/* Portuguese "short" names are whole words ("segunda"): keep three letters. */}
+                    {day.replace(/\.$/, "").slice(0, 3)}
                   </CalendarHeaderCell>
                 )}
               </CalendarGridHeader>
@@ -260,7 +261,7 @@ export function DatePicker({
             </CalendarGrid>
           </Calendar>
 
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             <input
               type="text"
               inputMode="numeric"
@@ -276,9 +277,9 @@ export function DatePicker({
                   apply(readText());
                 }
               }}
-              className="field num h-10 w-[8.75rem] px-3 text-[0.9375rem]"
+              className="field num h-10 w-full px-3 text-[0.9375rem]"
             />
-            <div className="flex gap-2">
+            <div className="flex justify-end gap-2">
               <button type="button" className="btn btn-sm" onClick={() => setOpen(false)}>
                 {tp.cancel}
               </button>
