@@ -63,4 +63,31 @@ test.describe("languages", () => {
     );
     await ctx.close();
   });
+
+  test("signing in works after choosing Portuguese on the sign-in page", async ({ browser }) => {
+    const ctx = await browser.newContext({ locale: "en-GB" });
+    const page = await ctx.newPage();
+    await page.goto("/login");
+    await page
+      .getByRole("group", { name: "Language" })
+      .getByRole("button", { name: /^PT/ })
+      .click();
+    await expect(page.getByRole("heading", { name: "Planeador de viagens" })).toBeVisible();
+    await page.getByLabel("Nome de utilizador").fill(E2E_USER);
+    await page.getByLabel("Palavra-passe").fill(E2E_PASS);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByRole("heading", { name: "Viagens" })).toBeVisible();
+    await ctx.close();
+  });
+
+  test("a Portuguese browser can sign in", async ({ browser }) => {
+    const ctx = await browser.newContext({ locale: "pt-PT" });
+    const page = await ctx.newPage();
+    await page.goto("/login");
+    await page.getByLabel("Nome de utilizador").fill(E2E_USER);
+    await page.getByLabel("Palavra-passe").fill(E2E_PASS);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByRole("heading", { name: "Viagens" })).toBeVisible();
+    await ctx.close();
+  });
 });

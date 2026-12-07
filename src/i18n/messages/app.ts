@@ -31,6 +31,15 @@ export const app = ns(
     offlineBannerText:
       "You can look at the plan and the map; changes wait until you are back online.",
     language: "Language",
+    datePicker: {
+      choose: "Choose a date",
+      calendar: (label: string) => `${label}: calendar`,
+      typed: "Type the date as DD/MM/YYYY",
+      previous: "Previous month",
+      next: "Next month",
+      cancel: "Cancel",
+      apply: "Apply",
+    },
   },
   {
     name: "Planeador de viagens",
@@ -61,5 +70,14 @@ export const app = ns(
     offlineBannerText:
       "Podes ver o plano e o mapa; as alterações ficam à espera até voltares a ter ligação.",
     language: "Idioma",
+    datePicker: {
+      choose: "Escolhe uma data",
+      calendar: (label: string) => `${label}: calendário`,
+      typed: "Escreve a data como DD/MM/AAAA",
+      previous: "Mês anterior",
+      next: "Mês seguinte",
+      cancel: "Cancelar",
+      apply: "Aplicar",
+    },
   },
 );

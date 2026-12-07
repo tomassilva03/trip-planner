@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { serverError } from "@/i18n/server-errors";
 import type { TripFields, TripResult } from "@/app/trips/trip-actions";
+import { DatePicker } from "@/components/date-picker";
 import { LocationSearch } from "@/components/location-search";
 import { RatesStatus, useTodaysRates } from "@/components/todays-rates";
 import { useI18n } from "@/i18n/client";
@@ -210,27 +211,17 @@ export function TripForm({
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={label}>
-            {ts.firstDay}
-            <input
-              className={input}
-              type="date"
-              value={f.start_date}
-              onChange={(e) => set("start_date", e.target.value)}
-              required
-            />
-          </label>
-          <label className={label}>
-            {ts.lastDay}
-            <input
-              className={input}
-              type="date"
-              value={f.end_date}
-              min={f.start_date || undefined}
-              onChange={(e) => set("end_date", e.target.value)}
-              required
-            />
-          </label>
+          <DatePicker
+            label={ts.firstDay}
+            value={f.start_date}
+            onChange={(v) => set("start_date", v)}
+          />
+          <DatePicker
+            label={ts.lastDay}
+            value={f.end_date}
+            min={f.start_date || undefined}
+            onChange={(v) => set("end_date", v)}
+          />
         </div>
         {dayCount > 0 && (
           <p className="text-sm text-ink-2" aria-live="polite">

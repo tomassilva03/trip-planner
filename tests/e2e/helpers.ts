@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const E2E_USER = process.env.E2E_USERNAME ?? "";
 export const E2E_PASS = process.env.E2E_PASSWORD ?? "";
@@ -38,4 +38,13 @@ export async function showPlaces(page: Page) {
 /** Waits until every change on the trip page has been saved. */
 export async function saved(page: Page) {
   await expect(page.locator("[data-saving]")).toHaveAttribute("data-saving", "false");
+}
+
+/** Sets a date field (the calendar button): opens it, types the date, presses Enter. */
+export async function pickDate(page: Page, trigger: Locator, ddmmyyyy: string) {
+  await trigger.click();
+  const typed = page.getByLabel("Type the date as DD/MM/YYYY");
+  await typed.fill(ddmmyyyy);
+  await typed.press("Enter");
+  await expect(typed).toBeHidden();
 }

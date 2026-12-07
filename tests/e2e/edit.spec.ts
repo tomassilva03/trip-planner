@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { card, loginOk, openNewYork, showPlaces, saved } from "./helpers";
+import { card, loginOk, openNewYork, pickDate, showPlaces, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -27,8 +27,8 @@ test.describe("create and edit", () => {
     await page.getByRole("link", { name: "New trip" }).click();
     await page.getByLabel("Name", { exact: true }).fill(tripName);
     await page.getByLabel("City (used for photo and map searches)").fill("Lisbon");
-    await page.getByLabel("First day").fill("2027-05-01");
-    await page.getByLabel("Last day").fill("2027-05-03");
+    await pickDate(page, page.getByLabel("First day"), "01/05/2027");
+    await pickDate(page, page.getByLabel("Last day"), "03/05/2027");
     await expect(page.getByText("3 days on the plan.")).toBeVisible();
     await page.getByLabel("Traveller 2", { exact: true }).fill("Inês S");
     await page.getByLabel("Hotel name").fill("Test hotel");

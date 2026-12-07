@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { openNewYork, saved } from "./helpers";
+import { openNewYork, pickDate, saved } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -70,7 +70,7 @@ test.describe("overview and travel", () => {
     await page.getByRole("button", { name: "Add flight" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Which flight").selectOption("other");
-    await dialog.getByLabel("Date").fill("2027-02-09");
+    await pickDate(page, dialog.getByLabel("Date"), "09/02/2027");
     await dialog.getByLabel("Flight number").fill("B6 101");
     await dialog.getByRole("group", { name: "From" }).getByLabel("Airport code").fill("jfk");
     await dialog.getByLabel("Departs").fill("09:15");
