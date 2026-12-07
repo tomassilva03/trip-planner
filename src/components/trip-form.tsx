@@ -13,6 +13,7 @@ const label = "field-label";
 export const DEFAULT_TRIP: TripFields = {
   name: "",
   city: "",
+  playlist_url: "",
   start_date: "",
   end_date: "",
   travelers: ["Tomás", "Inês"],
@@ -194,6 +195,18 @@ export function TripForm({
             value={f.city ?? ""}
             onChange={(e) => set("city", e.target.value)}
             maxLength={120}
+          />
+        </label>
+        <label className={label}>
+          {ts.playlist}
+          <input
+            className={input}
+            type="url"
+            inputMode="url"
+            value={f.playlist_url ?? ""}
+            onChange={(e) => set("playlist_url", e.target.value)}
+            placeholder="https://open.spotify.com/playlist/…"
+            maxLength={300}
           />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
