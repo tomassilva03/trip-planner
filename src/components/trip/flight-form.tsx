@@ -1,4 +1,5 @@
 "use client";
+import { DatePicker } from "@/components/date-picker";
 import { useEffect, useRef, useState } from "react";
 import { deleteFlight, saveFlight, type FlightFields } from "@/app/trips/[id]/travel-actions";
 import { hhmm, LEGS, sortFlights, type FlightRow, type Leg } from "@/lib/travel";
@@ -210,7 +211,11 @@ export function FlightForm({
                 ))}
               </select>
             </label>
-            {text("flight_date", tf.date, { type: "date", required: true })}
+            <DatePicker
+              label={tf.date}
+              value={d.flight_date}
+              onChange={(v) => set("flight_date", v)}
+            />
             {text("airline", tf.airline, { maxLength: 60, placeholder: tf.airlinePlaceholder })}
             {text("flight_number", tf.flightNumber, {
               maxLength: 12,
