@@ -35,6 +35,7 @@ const PT: Record<string, string> = {
   "Hotel location is incomplete": "A localização do hotel está incompleta",
   "Invalid trip to copy from": "Viagem a copiar inválida",
   "Trip not found": "Viagem não encontrada",
+  "Paste a Spotify playlist or album link": "Cola um link de uma playlist ou álbum do Spotify",
   "Give the item a name": "Dá um nome ao item",
   "No photo chosen": "Nenhuma foto escolhida",
   "Photos must be under 5 MB": "As fotos têm de ter menos de 5 MB",

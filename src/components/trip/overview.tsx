@@ -3,6 +3,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { CategoryIcon } from "@/components/category-icon";
 import { categoryColor } from "@/lib/categories";
 import { eur } from "@/lib/format";
+import { spotifyEmbedUrl } from "@/lib/spotify";
 import { checklistProgress, nextFlight, todayIn } from "@/lib/travel";
 import { dayLabel, type Place } from "@/lib/trip";
 import { BoardingPass } from "./boarding-pass";
@@ -94,6 +95,8 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
   const progress = checklistProgress(data.checklist);
   const doneAll = progress.reduce((a, s) => a + s.done, 0);
   const totalAll = progress.reduce((a, s) => a + s.total, 0);
+
+  const playlist = spotifyEmbedUrl(t.playlist_url);
 
   const byId = useMemo(() => new Map(data.places.map((p) => [p.id, p])), [data.places]);
   const onPlan = Object.values(data.plan).reduce((a, ids) => a + ids.length, 0);
@@ -286,6 +289,23 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
           ))}
         </ul>
       </Card>
+
+      {playlist && (
+        <section aria-labelledby="playlist-title" className="lg:col-span-12">
+          <h2 id="playlist-title" className="mb-3 font-display text-[1.5rem] leading-tight">
+            {tt.playlist}
+          </h2>
+          <iframe
+            title={tt.playlistPlayer}
+            src={playlist}
+            width="100%"
+            height={152}
+            loading="lazy"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            className="block rounded-xl border-0"
+          />
+        </section>
+      )}
     </div>
   );
 }
