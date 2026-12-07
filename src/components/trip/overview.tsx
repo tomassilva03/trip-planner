@@ -128,6 +128,23 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
         <HotelCard state={state} compact />
       </Plain>
 
+      {playlist && (
+        <section aria-labelledby="playlist-title" className="lg:col-span-12">
+          <h2 id="playlist-title" className="mb-3 font-display text-[1.5rem] leading-tight">
+            {tt.playlist}
+          </h2>
+          <iframe
+            title={tt.playlistPlayer}
+            src={playlist}
+            width="100%"
+            height={152}
+            loading="lazy"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            className="block rounded-xl border-0"
+          />
+        </section>
+      )}
+
       <section aria-labelledby="dbd-title" className="lg:col-span-12">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 id="dbd-title" className="font-display text-[1.5rem] leading-tight">
@@ -289,23 +306,6 @@ export function Overview({ state, onGo }: { state: TripState; onGo: (v: View) =>
           ))}
         </ul>
       </Card>
-
-      {playlist && (
-        <section aria-labelledby="playlist-title" className="lg:col-span-12">
-          <h2 id="playlist-title" className="mb-3 font-display text-[1.5rem] leading-tight">
-            {tt.playlist}
-          </h2>
-          <iframe
-            title={tt.playlistPlayer}
-            src={playlist}
-            width="100%"
-            height={152}
-            loading="lazy"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            className="block rounded-xl border-0"
-          />
-        </section>
-      )}
     </div>
   );
 }
